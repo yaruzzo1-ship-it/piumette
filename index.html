@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171d">
+<meta name="color-scheme" content="light dark">
+<title>Piumette</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --sfondo: #fff; --carta: #f4f6fb; --testo: #151b26; --tenue: #5a6478; --bordo: #c9d1df; --campo: #7f8aa0; /* --bordo separa, --campo disegna i controlli (almeno 3:1) */
+    --volo: #1f5fbf; --piano: #c4501c; --meteo: #0f7f8f; --peso: #247a52; --piuma: #7b3fb5;
+    --rosso: #b3261e; --verde: #1d7a46; --arancio: #b4570a; --giallo: #8a6a00; --terra: #8a5a1f;
+    --su: #fff; /* testo sopra i colori pieni */
+    --accento: var(--volo); /* la scheda aperta lo cambia: vale anche per le finestre, che stanno fuori da #app */
+  }
+  /* tema scuro: come le altre app, segue il telefono */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sfondo: #14171d; --carta: #1b1f27; --testo: #e8ecf4; --tenue: #9aa4b8; --bordo: #343c4c; --campo: #6b7589;
+      --volo: #6c9bff; --piano: #ff8f55; --meteo: #3fbfcf; --peso: #3fb27f; --piuma: #b48cf2;
+      --rosso: #ff8a80; --verde: #4cc38a; --arancio: #ffab5c; --giallo: #ffd84d; --terra: #d9a566;
+      --su: #14171d;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-padding-bottom: 100px; } /* il focus a tastiera non finisce sotto la barra delle schede */
+  body { margin: 0; background: var(--sfondo); color: var(--testo); font: 16px/1.4 system-ui, sans-serif; }
+  .telefono { width: 100%; max-width: 480px; min-height: 100dvh; margin: 0 auto; background: var(--sfondo); display: flex; flex-direction: column; }
+  .schermo { flex: 1; padding: 12px 14px 24px; }
+
+  /* testata */
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 14px 0; }
+  header .logo { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+  header h1 { margin: 0; flex: 1; font-size: 21px; letter-spacing: -0.01em; }
+  #attesa { font-size: 13px; color: var(--tenue); }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--campo); border-radius: 10px; padding: 10px; min-height: 44px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
+  .icona-tasto { width: 44px; padding: 0; display: grid; place-items: center; }
+  .i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  #errore { display: flex; align-items: center; gap: 8px; margin: 10px 14px 0; padding: 4px 4px 4px 12px; border: 1px solid var(--rosso); border-radius: 10px; color: var(--rosso); font-size: 14px; }
+  #errore span { flex: 1; min-width: 0; }
+
+  /* schede in basso: un colore ciascuna */
+  nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 14px 14px; background: var(--sfondo); border-top: 1px solid var(--bordo); }
+  nav button { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 6px; min-height: 58px; font-size: 13px; font-weight: 600; border: 2px solid var(--a); border-radius: 12px; }
+  nav button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav button[aria-current="page"] { background: var(--a); color: var(--su); }
+
+  /* moduli e scelte */
+  label, .etichetta { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; }
+  input, select, textarea { font: inherit; color: inherit; background: var(--sfondo); border: 1px solid var(--campo); border-radius: 10px; padding: 10px; width: 100%; min-height: 44px; margin-top: 4px; }
+  textarea { resize: none; }
+  ::placeholder { color: var(--tenue); opacity: 1; }
+  .scelta { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .scelta > * { flex: 1; min-width: 0; }
+  .scelta.aerei { display: grid; grid-template-columns: repeat(3, 1fr); } /* nove aerei: tre per riga, senza andare a capo nel nome */
+  .scelta.liberi > * { flex: 0 1 auto; padding-inline: 14px; } /* tante persone: vanno a capo invece di stringersi */
+  .scelta button { font-size: 14px; padding: 6px 4px; min-height: 44px; background: var(--sfondo); }
+  .scelta button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: var(--su); font-weight: 600; }
+  .grande { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; min-height: 54px; font-size: 18px; font-weight: 700; background: var(--accento); border-color: var(--accento); color: var(--su); border-radius: 10px; }
+  .conferma, .scelta button.conferma { background: var(--verde); border-color: var(--verde); color: var(--su); font-weight: 600; }
+  .cestino { color: var(--rosso); border-color: var(--rosso); }
+  .elimina { background: var(--rosso); border-color: var(--rosso); color: var(--su); font-weight: 600; }
+  .secondario.elimina { border-color: var(--rosso); color: var(--su); }
+  .link { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; min-height: 44px; border-radius: 12px; background: var(--accento); color: var(--su); font-weight: 700; font-size: 15px; text-decoration: none; }
+  .link .i { width: 20px; height: 20px; }
+  .aggiungi { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--verde); border-color: var(--verde); color: var(--su); }
+  .icona-tasto.piccolo { width: 32px; min-height: 32px; height: 32px; margin: 6px 0; position: relative; border-radius: 8px; } /* piccolo e vicino all'altro, ma tocco da 44px */
+  .icona-tasto.piccolo::after { content: ''; position: absolute; inset: -6px -2px; }
+  .icona-tasto.piccolo .i { width: 16px; height: 16px; }
+
+  /* finestre */
+  dialog { width: min(92vw, 440px); max-height: 92dvh; overflow: auto; padding: 14px; border: 1px solid var(--bordo); border-radius: 14px; background: var(--sfondo); color: var(--testo); }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog p { margin: 6px 0 0; font-size: 14px; color: var(--tenue); }
+
+  /* scheda Volo */
+  section h2 { margin: 22px 0 6px; font-size: 17px; }
+  .barra { display: flex; justify-content: flex-end; }
+  .tenue { color: var(--tenue); font-size: 14px; margin: 6px 0 0; }
+  .annulla-barra { position: sticky; top: 8px; z-index: 2; background: var(--sfondo); display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 12px; border: 1px solid var(--campo); border-radius: 10px; font-size: 14px; }
+  .annulla-barra span { flex: 1; min-width: 0; }
+  .scadenze-club { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .scadenza { padding: 10px 12px; border: 2px solid var(--u, var(--campo)); border-radius: 14px; min-width: 0; }
+  .scadenza[data-colore="rosso"] { --u: var(--rosso); } .scadenza[data-colore="giallo"] { --u: var(--giallo); }
+  .scadenza .nome { font-size: 13px; font-weight: 600; color: var(--tenue); }
+  .scadenza .quando { margin-top: 2px; font-size: 24px; line-height: 1.1; font-weight: 700; color: var(--u, var(--tenue)); overflow-wrap: anywhere; }
+  .scadenza p { margin: 4px 0 0; font-size: 13px; color: var(--tenue); }
+  .cal-testa, .cal { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-testa { margin-top: 8px; font-size: 12px; color: var(--tenue); text-align: center; }
+  .cal { gap: 2px; margin-top: 2px; }
+  .cal button { display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 44px; padding: 2px; border: 2px solid transparent; border-radius: 8px; font-size: 14px; }
+  .cal button[data-fuori] { color: var(--tenue); }
+  .cal button[data-oggi] { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .cal button[aria-pressed="true"] { border-color: var(--accento); background: color-mix(in srgb, var(--accento) 18%, var(--sfondo)); font-weight: 700; }
+  .punti { display: flex; gap: 6px; height: 9px; }
+  .punto { width: 9px; height: 9px; border-radius: 2px; background: var(--accento); }
+  .punto.evento { background: none; border: 1.5px solid var(--tenue); }
+  .punto.volo[data-club="Venegono"] { background: var(--terra); }
+  .punto[data-ist] { outline: 2px solid var(--anello); outline-offset: 1px; } .punto[data-ist="manuale"] { --anello: var(--arancio); } .punto[data-ist="oltre"] { --anello: var(--giallo); } /* riempimento = aeroclub, anello = istruttore */
+  .punto.studio { background: var(--verde); }
+  .legenda { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; font-size: 13px; color: var(--tenue); } .voce { display: flex; align-items: center; gap: 6px; } .voce .punto { flex: none; }
+  .campi.griglia { flex-wrap: wrap; } .campi.griglia > label { flex: 1 1 42%; }
+  .verdetto { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px; border: 2px solid var(--v); border-radius: 12px; color: var(--v); }
+  .verdetto.si { --v: var(--verde); } .verdetto.no { --v: var(--rosso); }
+  .verdetto .i { width: 28px; height: 28px; flex: none; } .verdetto strong { display: block; font-size: 20px; }
+  .verdetto div div { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .grafico-peso { width: 100%; max-width: 420px; margin-top: 6px; } .grafico-peso text { fill: var(--tenue); font-size: 10px; }
+  .grafico-peso .inviluppo { fill: color-mix(in srgb, var(--accento) 16%, var(--sfondo)); stroke: var(--accento); stroke-width: 2; stroke-linejoin: round; }
+  .grafico-peso .griglia { stroke: color-mix(in srgb, var(--testo) 30%, transparent); stroke-width: .8; }
+  .tessere.tre { grid-template-columns: repeat(3, 1fr); margin-top: 10px; } .tessere.tre .tessera strong { font-size: 18px; }
+  .verdetto .motivo { display: flex; gap: 6px; align-items: flex-start; } .verdetto .motivo .i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .profilo { width: 100%; max-width: 420px; margin-top: 10px; --k: var(--volo); } .profilo[data-club="Venegono"] { --k: var(--terra); }
+  .profilo .corpo { fill: var(--k); stroke: var(--k); stroke-width: 2.5; stroke-linejoin: round; } .profilo .ala, .profilo .elica { fill: none; stroke: var(--k); stroke-width: 4; stroke-linecap: round; } .profilo .ruota { fill: none; stroke: var(--k); stroke-width: 4; }
+  .profilo .zona-r { fill: color-mix(in srgb, var(--verde) 24%, var(--sfondo)); stroke: var(--verde); stroke-width: 1.5; } /* i vani di carico: un tocco di verde, il colore di Peso */ .profilo text { fill: var(--testo); font-size: 11px; font-weight: 600; }
+  .com-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; } .com-nav h3 { margin: 0 0 4px; font-size: 14px; color: var(--accento); } .radio-riga { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--bordo); font-size: 14px; } .radio-riga strong { font-variant-numeric: tabular-nums; }
+  .profilo .zona-r[data-c="giallo"] { fill: color-mix(in srgb, var(--giallo) 40%, var(--sfondo)); stroke: var(--giallo); stroke-width: 2.5; } .profilo .zona-r[data-c="rosso"] { fill: color-mix(in srgb, var(--rosso) 40%, var(--sfondo)); stroke: var(--rosso); stroke-width: 2.5; }
+  .dati-falsi { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 6px 10px; border: 2px solid var(--rosso); border-radius: 8px; color: var(--rosso); font-size: 15px; font-weight: 700; } .dati-falsi .i { width: 18px; height: 18px; flex: none; }
+  .grafico-peso .mira { stroke: var(--tenue); stroke-width: 1; stroke-dasharray: 3 3; }
+  .grafico-peso .carico { stroke: var(--sfondo); stroke-width: 2; } .grafico-peso .carico.ok { fill: var(--verde); } .grafico-peso .carico.no { fill: var(--rosso); }
+  .semaforo { width: 14px; height: 14px; border-radius: 3px; flex: none; margin-right: 8px; } .semaforo.verde { background: var(--verde); } .semaforo.giallo { background: var(--giallo); } .semaforo.rosso { background: var(--rosso); }
+  .giorno-meteo { margin-top: 10px; padding: 10px; border: 2px solid var(--c, var(--campo)); border-radius: 14px; } .giorno-meteo[data-c="verde"] { --c: var(--verde); } .giorno-meteo[data-c="giallo"] { --c: var(--giallo); } .giorno-meteo[data-c="rosso"] { --c: var(--rosso); }
+  .giorno-meteo h3 { margin: 0 0 8px; font-size: 15px; } .tessere { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tessera { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--bordo); border-radius: 10px; text-align: center; min-width: 0; }
+  .tessera .i { width: 20px; height: 20px; } .tessera strong { font-size: 15px; } .tessera span { font-size: 12px; color: var(--tenue); }
+  .tessera[data-c="verde"] { color: var(--verde); border-color: var(--verde); } .tessera[data-c="giallo"] { color: var(--giallo); border-color: var(--giallo); } .tessera[data-c="rosso"] { color: var(--rosso); border-color: var(--rosso); } .tessera strong { color: var(--testo); }
+  .link-meteo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .link-meteo .link { background: none; border: 2px solid var(--accento); color: var(--accento); font-size: 14px; }
+  .scelta button .i { width: 18px; height: 18px; vertical-align: -3px; margin-right: 3px; }
+  summary.tasto { margin-top: 10px; padding: 0 14px; border: 2px solid var(--accento); border-radius: 12px; font-size: 16px; font-weight: 700; color: var(--accento); }
+  details[open] > summary.tasto { margin-bottom: 8px; }
+  .riquadro { margin-top: 16px; padding: 10px 12px 12px; border: 2px solid var(--r); border-radius: 14px; } .riquadro h2 { margin: 0 0 4px; } .riquadro.viola { --r: var(--piuma); } .riquadro.blu { --r: var(--volo); }
+  .messaggio { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--carta); font-size: 15px; } .messaggio div { padding: 1px 0; }
+  .segr { display: grid; grid-template-columns: 1.1fr 1fr auto; gap: 14px; margin: 8px 0; padding: 10px 0; border-block: 1px solid var(--bordo); } .segr > div { display: grid; gap: 10px; align-content: start; } .segr div { padding: 0; }
+  .segr strong { font-size: 20px; line-height: 1.15; } .segr small { font-size: 13px; font-weight: 400; color: var(--tenue); } .segr .minuti strong { font-size: 30px; }
+  .scelta button[data-club="Como"] { border-color: var(--volo); } .scelta button[data-club="Venegono"] { border-color: var(--terra); }
+  .scelta button[data-club="Como"][aria-pressed="true"] { background: var(--volo); border-color: var(--volo); } .scelta button[data-club="Venegono"][aria-pressed="true"] { background: var(--terra); border-color: var(--terra); }
+  .parte { margin-top: 18px; padding-left: 12px; border-left: 4px solid var(--p, var(--accento)); } .parte[data-club="Como"] { --p: var(--volo); } .parte[data-club="Venegono"] { --p: var(--terra); } .parte > h2 { margin-top: 0; color: var(--p, var(--accento)); }
+  .stazione { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--bordo); border-radius: 12px; }
+  .testa-stazione { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pillola.verde { color: var(--verde); } .raw { margin: 6px 0 0; font: 12px/1.4 ui-monospace, monospace; color: var(--tenue); overflow-wrap: anywhere; }
+  /* Preparazione del piano: ogni blocco ha un titolo che dice a cosa serve */
+  .gruppo { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--bordo); } .gruppo h3 { margin: 0; font-size: 17px; color: var(--accento); } .gruppo > .meta { margin: 2px 0 0; }
+  .modi button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600; } .modi button .i { width: 20px; height: 20px; }
+  .modello { margin: 6px 0 0; font-size: 13px; color: var(--tenue); }
+  .piani-lista .riga { margin-top: 6px; } .piani-lista button.apri { flex: 1; min-height: 44px; text-align: left; border: none; background: none; padding: 4px 6px; font-weight: 600; color: var(--testo); } .piani-lista .riga[data-attuale="true"] { border-color: var(--accento); }
+  .tabella { margin-top: 12px; padding: 8px 10px 10px; border: 1px solid var(--bordo); border-radius: 12px; } .tabella h3 { margin: 0; font-size: 16px; }
+  .tab-riga { display: grid; grid-template-columns: 1fr 100px 32px; gap: 6px; align-items: center; margin-top: 6px; } .tab-riga input { margin-top: 0; } .tab-testa { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--tenue); }
+  .tab-riga .icona-tasto { margin: 0; }
+  .tratta { display: grid; grid-template-columns: 22px 1fr; gap: 8px; margin-top: 10px; padding: 8px 10px 10px; border: 1px solid var(--bordo); border-radius: 12px; }
+  .freccia-tratta { position: relative; margin: 6px 0; border-left: 3px solid var(--verde); left: 9px; width: 0; } /* una freccia verde che scende lungo tutta la tratta */
+  .freccia-tratta::after { content: ''; position: absolute; left: -9px; bottom: 0; width: 12px; height: 12px; border-right: 3px solid var(--verde); border-bottom: 3px solid var(--verde); transform: translate(0, 1px) rotate(45deg); transform-origin: 50% 50%; }
+  .tratta .campi.quattro > label { flex: 1 1 0; min-width: 0; } .et { display: flex; align-items: center; gap: 4px; white-space: nowrap; } .et .i { width: 14px; height: 14px; flex: none; }
+  .i.pieno { fill: currentColor; }
+  .timer-card { margin-top: 12px; padding: 14px 12px; border: 2px solid var(--st, var(--campo)); border-radius: 16px; text-align: center; } .timer-card[data-st="corre"] { --st: var(--verde); } .timer-card[data-st="fermo"] { --st: var(--rosso); }
+  .stato-timer { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--st, var(--tenue)); } .stato-timer .i { width: 26px; height: 26px; }
+  .prossimo { margin: 2px 0 0; font-size: 15px; color: var(--tenue); } .prossimo strong { color: var(--testo); }
+  .timer-volo { margin: 6px 0 10px; font-size: 76px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--testo); } .timer-card[data-st="corre"] .timer-volo { color: var(--verde); } .timer-card[data-st="fermo"] .timer-volo { color: var(--rosso); } .timer-volo[data-scaduto="true"] { color: var(--rosso); }
+  .timer-card .scelta button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .timer-card .scelta .i { width: 18px; height: 18px; }
+  .passa { min-width: 112px; } .passa:disabled { color: var(--tenue); border-color: var(--bordo); background: var(--carta); opacity: 1; }
+  .annulla-passa { flex: none; width: 44px; border-color: var(--giallo); color: var(--giallo); } .annulla-passa .i { width: 20px; height: 20px; }
+  .lingua { display: inline-flex; align-items: center; gap: 4px; } .lingua .i { width: 18px; height: 12px; border: 1px solid var(--campo); border-radius: 2px; }
+  .ticket { flex-direction: column; margin-top: 10px; font-size: 15px; color: var(--testo); } .ticket span { display: block; }
+  .grafico { margin: 8px 0 14px; } .grafico img { width: 100%; height: auto; border: 1px solid var(--bordo); border-radius: 8px; background: #fff; } .grafico figcaption { margin-top: 4px; }
+  .testa-sezione { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; margin-bottom: 8px; } /* il + non tocca la riga sotto */
+  .testa-sezione h2 { margin: 0; }
+  .giorno-elenco { margin-top: 6px; font-size: 14px; }
+  .giorno-elenco p { margin: 2px 0; }
+  .riga { display: flex; align-items: center; gap: 2px; padding: 6px 0; border-top: 1px solid var(--bordo); }
+  .riga .testo { flex: 1; min-width: 0; }
+  .riga .titolo { font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .riga:not(.cornice) { padding-right: 6px; }
+  .riga .cestino { margin-left: 4px; } /* lontano dalla penna: un tocco storto non elimina */
+  .riga.cornice { margin-top: 8px; padding: 8px 6px 8px 10px; border: 2px solid var(--bordo-riga); border-radius: 12px; }
+  .riga[data-club="Como"] { --bordo-riga: var(--volo); } .riga[data-club="Venegono"] { --bordo-riga: var(--terra); }
+  .sotto { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 8px; border: 2px solid var(--s); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--s); }
+  .sotto .i { width: 16px; height: 16px; flex: none; } .sotto.giallo { --s: var(--giallo); }
+  .dc { font-size: 12px; font-weight: 700; } .dc[aria-pressed="true"] { background: var(--arancio); border-color: var(--arancio); color: var(--su); } /* segna il volo con istruttore: cambia solo il colore del tasto */
+  .avviso-riga { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--giallo); }
+  .avviso-riga .i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .meta { font-size: 13px; color: var(--tenue); }
+  .spunta { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .spunta .i { width: 20px; height: 20px; }
+  .pillola { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .pillola.arancio { color: var(--arancio); } .pillola.giallo { color: var(--giallo); } .pillola.rosso { color: var(--rosso); } .pillola.neutra { color: var(--tenue); }
+  .nota-box { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--bordo); border-radius: 8px; font-size: 13px; color: var(--tenue); }
+  .nota-box .i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .nota-box span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .secondario { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; font-weight: 600; border: 2px solid var(--accento); color: var(--accento); }
+  details { margin-top: 18px; }
+  summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 16px; cursor: pointer; }
+  summary::before { content: ''; flex: none; border-left: 7px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  .solo-lettori { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .campi { display: flex; gap: 8px; } .campi > label, .campi > div { flex: 1; min-width: 0; }
+  .avviso { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 10px; border: 2px solid var(--giallo); border-radius: 10px; color: var(--giallo); font-size: 14px; font-weight: 600; }
+  .avviso .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .errore-campo { margin: 8px 0 0; color: var(--rosso); font-size: 14px; }
+  dialog .azioni { display: flex; gap: 6px; margin-top: 14px; }
+  dialog .azioni > * { flex: 1; min-width: 0; }
+  dialog .azioni .cestino { flex: none; width: 44px; padding: 0; display: grid; place-items: center; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* testi e blocchi senza un significato di colore prendono il colore della scheda (--accento); i grigi restano grigi */
+  section h2, .testa-sezione h2 { color: var(--accento); }
+  details > summary:not(.tasto) { color: var(--accento); font-weight: 600; }
+  input, select, textarea { border-color: color-mix(in srgb, var(--accento) 45%, var(--campo)); }
+  .scelta button:not([aria-pressed="true"]) { border-color: color-mix(in srgb, var(--accento) 55%, var(--campo)); }
+  .riga:not(.cornice) { border-top-color: color-mix(in srgb, var(--accento) 40%, var(--bordo)); }
+  .stazione, .tratta, .nota-box, .tessera[data-c="neutra"] { border-color: color-mix(in srgb, var(--accento) 55%, var(--bordo)); }
+  .tessera[data-c="neutra"] { color: var(--accento); }
+  .scelta button[data-club="Como"]:not([aria-pressed="true"]) { border-color: var(--volo); } .scelta button[data-club="Venegono"]:not([aria-pressed="true"]) { border-color: var(--terra); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="penna" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="cestino" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="nota" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></symbol>
+  <symbol id="piu" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="calendario" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="spunta" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></symbol>
+  <symbol id="i-organigramma" viewBox="0 0 24 24"><path d="M9 3h6v5H9zM12 8v3M5 11h14M5 11v3M12 11v3M19 11v3M2.5 14h5v5h-5zM9.5 14h5v5h-5zM16.5 14h5v5h-5z"/></symbol>
+  <symbol id="i-avviso" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v5M12 17.5v.5"/></symbol>
+  <symbol id="i-vento" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></symbol>
+  <symbol id="i-occhio" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+  <symbol id="i-pioggia" viewBox="0 0 24 24"><path d="M18 9h-1.26A8 8 0 1 0 9 16h9a5 5 0 0 0 0-7zM8 19l-1 3M12 19l-1 3M16 19l-1 3"/></symbol>
+  <symbol id="i-nuvola" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></symbol>
+  <symbol id="i-mappa" viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16"/></symbol>
+  <symbol id="i-aereo" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-freccia" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-orologio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-quota" viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
+  <symbol id="i-bussola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z"/></symbol>
+  <symbol id="i-velocita" viewBox="0 0 24 24"><path d="M3.5 17a9 9 0 1 1 17 0M12 15l4-5"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-indietro" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-3"/></symbol>
+  <symbol id="i-omino" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></symbol>
+  <symbol id="i-bandiera-it" viewBox="0 0 3 2"><rect width="1" height="2" fill="#009246" stroke="none"/><rect x="1" width="1" height="2" fill="#fff" stroke="none"/><rect x="2" width="1" height="2" fill="#ce2b37" stroke="none"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
+  <symbol id="i-ingranaggio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+</svg>
+
+<div class="telefono" id="app">
+  <header>
+    <img class="logo" src="icon-192.png" alt="">
+    <h1 id="titolo">Volo</h1>
+    <span id="attesa" aria-live="polite"></span>
+    <button type="button" id="ingranaggio" class="icona-tasto" aria-label="Impostazioni"><svg class="i" aria-hidden="true"><use href="#i-ingranaggio"/></svg></button>
+  </header>
+  <div id="errore" role="alert" hidden><span id="errore-testo"></span><button type="button" id="errore-chiudi">Chiudi</button></div>
+  <main class="schermo">
+    <section id="s-volo" hidden></section>
+    <section id="s-piano" hidden></section>
+    <section id="s-meteo" hidden></section>
+    <section id="s-peso" hidden></section>
+    <section id="s-piuma" hidden></section>
+  </main>
+  <nav id="nav" aria-label="Sezioni"></nav>
+</div>
+
+<dialog id="impostazioni" aria-labelledby="i-titolo">
+  <form method="dialog">
+    <h2 id="i-titolo">Impostazioni</h2>
+    <label for="url">Indirizzo dello script Google<input id="url" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label for="chiave">Chiave<input id="chiave" type="password" autocomplete="off"></label>
+    <p id="versione"></p>
+    <div class="scelta" style="flex-direction: row-reverse"> <!-- Salva è il primo nel codice: Invio sul telefono salva, e a schermo resta a destra -->
+      <button value="ok" class="conferma">Salva</button>
+      <button value="annulla" formnovalidate>Annulla</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="f-volo" aria-labelledby="v-intestazione">
+  <h2 id="v-intestazione">Nuovo volo</h2>
+  <label for="v-titolo">Titolo<input id="v-titolo" maxlength="200" autocomplete="off" placeholder="Volo con Alessandro"></label>
+  <span class="etichetta" id="v-luogo-et">Dove</span>
+  <div class="scelta" id="v-luogo" role="group" aria-labelledby="v-luogo-et"></div>
+  <div class="campi">
+    <label for="v-data">Data<input id="v-data" type="date"></label>
+    <label for="v-ora">Ora<input id="v-ora" type="time"></label>
+  </div>
+  <div class="scelta"><button type="button" id="v-dc" aria-pressed="false">Volo con l'istruttore (DC)</button></div>
+  <div class="avviso" id="v-avviso" hidden role="status"><svg class="i" aria-hidden="true"><use href="#i-avviso"/></svg><span id="v-avviso-testo"></span></div>
+  <span class="etichetta" id="v-persone-et">Chi viene</span>
+  <div class="scelta liberi" id="v-persone" role="group" aria-labelledby="v-persone-et"></div>
+  <label for="v-nota">Note<textarea id="v-nota" rows="2" maxlength="500"></textarea></label>
+  <p class="errore-campo" id="v-errore" hidden></p>
+  <div class="azioni">
+    <button type="button" id="v-elimina" class="cestino" aria-label="Elimina il volo"><svg class="i" aria-hidden="true"><use href="#cestino"/></svg></button>
+    <button type="button" id="v-annulla">Chiudi</button>
+    <button type="button" id="v-salva" class="conferma">Salva</button>
+  </div>
+</dialog>
+
+<dialog id="f-log" aria-labelledby="l-intestazione">
+  <h2 id="l-intestazione">Modifica riga del logbook</h2>
+  <div id="l-form"></div>
+  <p class="errore-campo" id="l-errore" hidden></p>
+  <div class="azioni">
+    <button type="button" id="l-elimina" class="cestino" aria-label="Elimina la riga"><svg class="i" aria-hidden="true"><use href="#cestino"/></svg></button>
+    <button type="button" id="l-annulla">Chiudi</button>
+    <button type="button" id="l-salva" class="conferma">Salva</button>
+  </div>
+</dialog>
+
+<dialog id="f-scadenza" aria-labelledby="s-intestazione">
+  <h2 id="s-intestazione">Nuova scadenza</h2>
+  <label for="s-documento">Documento<input id="s-documento" maxlength="200" autocomplete="off" placeholder="Visita medica"></label>
+  <div class="campi">
+    <label for="s-rilasciata">Rilasciata il<input id="s-rilasciata" type="date"></label>
+    <label for="s-rinnovo">Rinnovo entro<input id="s-rinnovo" type="date"></label>
+  </div>
+  <label for="s-nota">Note<textarea id="s-nota" rows="2" maxlength="500"></textarea></label>
+  <p class="errore-campo" id="s-errore" hidden></p>
+  <div class="azioni">
+    <button type="button" id="s-elimina" class="cestino" aria-label="Elimina la scadenza"><svg class="i" aria-hidden="true"><use href="#cestino"/></svg></button>
+    <button type="button" id="s-annulla">Chiudi</button>
+    <button type="button" id="s-salva" class="conferma">Salva</button>
+  </div>
+</dialog>
+
+<dialog id="f-conferma" aria-labelledby="c-titolo">
+  <form method="dialog">
+    <h2 id="c-titolo">Sei sicuro?</h2>
+    <p id="c-testo"></p>
+    <div class="azioni">
+      <button value="no">Annulla</button>
+      <button value="si" id="c-si" class="elimina">Elimina</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="logic.js"></script>
+<script src="api.js"></script>
+<script src="volo.js"></script>
+<script src="piuma.js"></script>
+<script src="mano.js"></script>
+<script src="pdf.js"></script>
+<script src="cosciale.js"></script>
+<script src="pdfpeso.js"></script>
+<script src="piano.js"></script>
+<script src="meteo.js"></script>
+<script src="pesi.js"></script>
+<script src="peso.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

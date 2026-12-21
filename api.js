@@ -1,0 +1,201 @@
+// Collegamento con lo script Google, coda delle modifiche (30 secondi per annullare) e stato mostrato. Aiuti per il DOM in fondo.
+const IN_PROVA = /[?&]demo/.test(location.search) || window.PIUMETTE_DEMO === true; // ?demo, oppure una pagina che lo dichiara (l'anteprima in un solo file)
+const PREFISSO = IN_PROVA ? 'piumette-demo.' : 'piumette.'; // la prova non tocca i dati veri né la coda vera
+const carica = (nome, se) => { try { return JSON.parse(localStorage.getItem(PREFISSO + nome)) ?? se; } catch { return se; } };
+const salva = (nome, valore) => { try { localStorage.setItem(PREFISSO + nome, JSON.stringify(valore)); } catch { /* archivio non disponibile (modalità privata): l'app funziona lo stesso */ } };
+const config = () => (IN_PROVA ? { url: 'demo', chiave: 'x' } : carica('config', {})); // la prova usa l'app senza Notion
+
+let stato = carica('stato', null); // l'ultima risposta di «stato»
+let quandoStato = carica('statoQuando', 0); // e quando è arrivata
+let offline = false; // l'ultima lettura non è riuscita: i dati sono quelli di prima
+const coda = new Coda();
+coda.voci = carica('coda', []);
+coda.storico = carica('storico', []);
+let ridisegna = () => {}; // lo imposta app.js
+let inviando = false;
+
+const vista = () => conOggi(applicaOperazioni(stato, coda.voci), giornoLocale(new Date()));
+const salvaCoda = () => { salva('coda', coda.voci); salva('storico', coda.storico.slice(0, 20)); };
+
+// Un errore «fisso» (una modifica rifiutata) resta finché non lo chiudi: la lettura successiva non lo cancella.
+let erroreFisso = false;
+function mostraErrore(testo, fisso = false) {
+  erroreFisso = !!testo && fisso;
+  document.getElementById('errore-testo').textContent = testo;
+  document.getElementById('errore').hidden = !testo;
+}
+const chiudiErrore = () => mostraErrore('');
+
+// Una modifica: si vede subito, parte dopo 30 secondi (o uscendo dall'app) e si annulla finché non è partita.
+// `gruppo` lega le operazioni di uno stesso gesto: «Annulla ultimo» le annulla insieme.
+function accoda(azione, corpo, descrizione, gruppo) {
+  coda.aggiungi({ azione, corpo, descrizione, gruppo }, Date.now());
+  salvaCoda();
+  ridisegna();
+}
+
+function annullaUltimo() {
+  const v = coda.annullaUltimo();
+  salvaCoda();
+  ridisegna();
+  return v;
+}
+
+async function api(azione, corpo = {}, subito = false) {
+  const c = config();
+  if (c.url === 'demo') return demo(azione, corpo);
+  const r = await fetch(c.url, {
+    method: 'POST',
+    body: JSON.stringify({ chiave: c.chiave, azione, ...corpo }), // niente intestazioni: Apps Script non fa il preflight
+    keepalive: subito,
+    signal: AbortSignal.timeout(30000),
+  });
+  return r.json();
+}
+
+async function invia(subito = false) {
+  if (inviando || !config().url) return;
+  inviando = true;
+  let spedite = 0;
+  try {
+    for (const op of subito ? coda.tutte() : coda.pronte(Date.now())) {
+      const r = await api(op.azione, op.corpo, subito);
+      if (r.errore === 'chiave') { mostraErrore('Chiave errata: controlla le impostazioni.'); break; }
+      if (r.riprova) { mostraErrore(`Lo script è occupato, riprovo tra poco (${String(r.errore || '').slice(0, 120)}).`); break; } // la modifica resta in coda
+      if (!r.ok) mostraErrore(`Non salvato: ${op.descrizione}. ${r.errore}`, true);
+      coda.inviate([op.id]); // salvata o rifiutata: in tutti e due i casi non si riprova
+      salvaCoda();
+      spedite++;
+    }
+    if (spedite) { await aggiorna(); for (const f of ['aggiornaLogbook', 'aggiornaPiani']) if (typeof globalThis[f] === 'function') await globalThis[f](); }
+  } catch (err) {
+    offline = true;
+    ridisegna();
+    mostraErrore('Non riesco a raggiungere lo script. Riprovo tra poco.'); // le modifiche restano in coda
+  } finally {
+    inviando = false;
+  }
+}
+
+async function aggiorna() {
+  if (!config().url) return;
+  let r;
+  try {
+    r = await api('stato');
+  } catch (err) {
+    if (err instanceof SyntaxError) mostraErrore('Lo script non risponde come previsto: controlla l\'indirizzo e che l\'accesso sia «Chiunque».'); // la pagina non era JSON
+    else { offline = true; ridisegna(); } // niente rete: restano i dati di prima, con l'ora a cui sono stati letti
+    return;
+  }
+  offline = false;
+  if (r.ok) { stato = r; quandoStato = Date.now(); salva('stato', r); salva('statoQuando', quandoStato); if (!erroreFisso) mostraErrore(''); ridisegna(); }
+  else if (r.errore === 'chiave') mostraErrore('Chiave errata: controlla le impostazioni.');
+  else mostraErrore('Errore dello script: ' + r.errore);
+}
+
+// ---- prova senza Notion: aggiungi ?demo all'indirizzo. I dati stanno in memoria.
+let statoDemo = null, logbookDemo = null;
+const pianiDemo = { '00000000-0000-4000-8000-000000000601': { id: '00000000-0000-4000-8000-000000000601', titolo: 'Como, Pusiano, Como', aereo: 'I-SAAB', data: '2026-12-26', da: 'LILY', a: 'LILY', ias: 75, consumo: 33, carburante: 68, minutiAlternato: 0, persone: 2, pilota: '', colore: 'bianco e blu', oraPartenza: '0830', meteo: '', qnh: '', dec: '3',
+  mappa: 'https://skyvector.com', com: [{ nome: 'Como Radio', freq: '121.005' }, { nome: 'Milano Informazioni', freq: '124.925' }], nav: [{ nome: 'VOR Saronno', freq: '113.70' }],
+  arrivo: { icao: 'LILY', ubic: 'Como, lago', elev: '200 ft', circuito: 'ammaraggio sul lago', piste: 'lago' }, alt1: { icao: '', ubic: '', elev: '', circuito: '', piste: '' }, alt2: { icao: '', ubic: '', elev: '', circuito: '', piste: '' },
+  tratte: [{ punto: 'Pusiano', quota: 2500, rm: '100', dist: '8', tempo: '' }, { punto: 'Erba', quota: 2500, rm: '270', dist: '6', tempo: '' }, { punto: 'Como', quota: 2500, rm: '300', dist: '9', tempo: '' }], note: 'Rientro dal lago' } };
+function demo(azione, corpo) {
+  const oggi = giornoLocale(new Date());
+  if (!statoDemo) {
+    const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const persone = [{ id: id(1), nome: 'Alessandro' }, { id: id(2), nome: 'Martina' }, { id: id(3), nome: 'Papà' }, { id: id(4), nome: 'Roberto' }];
+    const dove = (g) => quandoDa(piuGiorni(oggi, g), '10:00');
+    statoDemo = {
+      ok: true, oggi, persone, pilota: 'Mario Rossi',
+      regole: [
+        { id: id(20), regola: 'Volo mensile', ultimoVolo: piuGiorni(oggi, -25), volaEntro: piuGiorni(oggi, 5), scadenza: piuGiorni(oggi, 11), stato: 'Da fare', margine: 6 },
+        { id: id(21), regola: 'Volo mensile Venegono', ultimoVolo: piuGiorni(oggi, -10), volaEntro: piuGiorni(oggi, 20), scadenza: piuGiorni(oggi, 26), stato: 'Da fare', margine: 6 },
+      ],
+      voli: [
+        { id: id(10), titolo: 'Volo con Alessandro e Martina', quando: dove(3), luogo: 'Como', passeggeri: [persone[0], persone[1]], stato: 'organizzato',
+          nota: 'Portare le giacche: sul lago fa freddo. Decollo dopo il briefing, controllare meteo e vento la sera prima.', calendario: 'https://calendar.google.com' },
+        { id: id(11), titolo: 'Volo con papà', quando: dove(10).replace('10:00', '15:00'), luogo: 'Venegono', passeggeri: [persone[2]], stato: 'organizzato', nota: '', calendario: '' },
+        { id: id(13), titolo: 'Volo con Roberto', quando: dove(8), luogo: 'Como', passeggeri: [persone[3]], stato: 'organizzato', nota: '', calendario: '' },
+        { id: id(14), titolo: 'DC: Volo di controllo', quando: dove(14), luogo: 'Como', passeggeri: [], stato: 'organizzato', nota: 'Ripasso procedure', calendario: '' },
+        { id: id(12), titolo: 'Volo con la mamma di Roberto', quando: '', luogo: '', passeggeri: [persone[3]], stato: 'da organizzare', nota: 'Chiedere quando è libera', calendario: '' },
+      ],
+      scadenze: [
+        { id: id(30), documento: 'Visita medica', rilasciata: piuGiorni(oggi, -160), rinnovo: piuGiorni(oggi, 205), stato: 'Valido', nota: '' },
+        { id: id(31), documento: 'Licenza PPL', rilasciata: '', rinnovo: piuGiorni(oggi, 40), stato: 'In scadenza', nota: 'Serve il rinnovo con l\'istruttore' },
+      ],
+      eventi: [
+        { id: id(40), titolo: 'Cena con i nonni', quando: dove(1).replace('10:00', '20:00'), esame: false },
+        { id: id(41), titolo: 'Esame di Fisica', quando: piuGiorni(oggi, 9), esame: true },
+        { id: id(43), titolo: 'Consegna relazione (scadenza di studio)', quando: piuGiorni(oggi, 12), esame: true },
+        { id: id(42), titolo: 'Concerto', quando: dove(20).replace('10:00', '21:00'), esame: false },
+      ],
+    };
+  }
+  if (azione === 'aerei') return { ok: true, aerei: AEREI.map((reg) => ({ reg, tipo: clubDiAereo(reg) === 'Como' ? (reg === 'I-GNHR' ? 'C-172 M' : 'C-172 IDRO') : '', ias: 75, consumo: 33, vista: true, club: clubDiAereo(reg), radio: clubDiAereo(reg) === 'Como' ? 'Como Radio' : '', freq: clubDiAereo(reg) === 'Como' ? '121.005' : '' })) };
+  if (azione === 'piani') return { ok: true, piani: Object.values(pianiDemo).map((x) => ({ id: x.id, titolo: x.titolo, data: x.data, aereo: x.aereo, da: x.da, a: x.a })) };
+  if (azione === 'piano') return pianiDemo[corpo.id] ? { ok: true, piano: JSON.parse(JSON.stringify(pianiDemo[corpo.id])) } : { ok: false, errore: 'piano non trovato' };
+  if (azione === 'salvaPiano') { pianiDemo[corpo.id] = { ...corpo.piano, id: corpo.id }; return { ok: true }; }
+  if (azione === 'eliminaPiano') { delete pianiDemo[corpo.id]; return { ok: true }; }
+  if (azione === 'grafici') {
+    if (window.PIUMETTE_GRAFICI) return { ok: true, ...window.PIUMETTE_GRAFICI }; // l'anteprima porta i grafici veri, disegnati con voli inventati
+    const svg = (titolo, barre) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160"><rect width="320" height="160" fill="#fff"/><text x="12" y="22" font-family="sans-serif" font-size="14" font-weight="bold">${titolo}</text>${barre.map((b, i) => `<rect x="${24 + i * 40}" y="${140 - b * 1.1}" width="28" height="${b * 1.1}" fill="#1f5fbf"/>`).join('')}</svg>`);
+    return { ok: true, aggiornati: '132 voli. Grafici di prova: i veri si aggiornano da soli.', gruppi: [
+      { titolo: 'Ore', immagini: [{ didascalia: 'Ore: per anno', url: svg('Ore per anno', [20, 45, 60, 80, 40, 55, 70]) }, { didascalia: 'Ore: per aereo', url: svg('Ore per aereo', [90, 70, 50, 30, 20]) }] },
+      { titolo: 'Quando', immagini: [{ didascalia: 'Quando: fascia oraria', url: svg('A che ora decolli', [10, 30, 60, 20, 50, 40]) }] }] };
+  }
+  if (azione === 'meteo') {
+    const giorno = (n, v, r, vis, p, sem) => ({ giorno: piuGiorni(oggi, n), vento: v, raffiche: r, visibilitaKm: vis, pioggiaMm: p, nuvole: 40, semaforo: sem });
+    const previsione = [giorno(0, 6, 10, 8, 0, 'verde'), giorno(1, 9, 16, 7, 0.4, 'giallo'), giorno(2, 14, 26, 10, 2.5, 'rosso'), giorno(3, 5, 9, 20, 0, 'verde'), giorno(4, 4, 8, 20, 0, 'verde')];
+    return { ok: true, previsione: { Como: previsione, Venegono: previsione.map((g) => ({ ...g, vento: g.vento + 2, raffiche: g.raffiche + 3 })) }, metar: [
+      { icao: 'LIMC', nome: 'Milan/Malpensa Arpt, MI, IT', cat: 'MVFR', vento: 'variabile 2 kt', visibilitaKm: 5, nuvole: 'OVC 1400 ft', temp: 8, qnh: 998, raw: 'METAR LIMC 201420Z VRB02KT 5000 BR OVC014 08/07 Q0998 NOSIG', taf: 'TAF LIMC 201100Z 2012/2118 VRB05KT 3000 BR BKN008', ora: '15:20' },
+      { icao: 'LIML', nome: 'Milan/Linate Arpt, MI, IT', cat: 'VFR', vento: '280° 12 kt, raffiche 22', visibilitaKm: 10, nuvole: 'FEW 700 ft, BKN 2500 ft', temp: 9, qnh: 1015, raw: 'METAR LIML 201420Z 28012G22KT CAVOK 09/04 Q1015', taf: '', ora: '15:20' },
+      { icao: 'LIME', nome: 'Bergamo/Orio Al Serio Arpt, BG, IT', cat: 'VFR', vento: '010° 5 kt', visibilitaKm: 10, nuvole: 'SCT 3000 ft', temp: 7, qnh: 1014, raw: 'METAR LIME 201420Z 01005KT 9999 SCT030 07/03 Q1014', taf: 'TAF LIME 201100Z 2012/2118 02006KT 9999 SCT030', ora: '15:20' },
+      { icao: 'LSZA', nome: 'Lugano Arpt, TI, CH', cat: 'MVFR', vento: 'variabile 3 kt', visibilitaKm: 6, nuvole: 'BKN 1800 ft', temp: 6, qnh: 1012, raw: 'METAR LSZA 201420Z VRB03KT 6000 BKN018 06/05 Q1012', taf: 'TAF LSZA 201100Z 2012/2112 VRB03KT 6000 BKN018', ora: '15:20' }] };
+  }
+  if (azione === 'logbook') {
+    logbookDemo ||= [{ id: '00000000-0000-4000-8000-000000000501', quando: quandoDa(piuGiorni(oggi, -30), '10:00'), da: 'LILY', a: 'LILY', aereo: 'I-GDRX', modello: 'C-172 IDRO', minuti: 45, ruolo: 'PIC', istruttore: '', decolli: 1, ammaraggi: 1, partenza: '10:00', arrivo: '10:45', nota: '', tachOn: 100, tachOff: 100.75, carburante: 80, otov: 2310.5 },
+      { id: '00000000-0000-4000-8000-000000000502', quando: quandoDa(piuGiorni(oggi, -60), '15:00'), da: 'LILY', a: 'LIMB', aereo: 'I-SAAB', modello: 'C-172 IDRO', minuti: 52, ruolo: 'Duale', istruttore: 'M. Russo', decolli: 1, ammaraggi: 1, partenza: '15:00', arrivo: '15:52', nota: 'Controllo annuale', tachOn: 99, tachOff: 99.87, carburante: null, otov: null },
+      { id: '00000000-0000-4000-8000-000000000503', quando: quandoDa(piuGiorni(oggi, -14), '09:00'), da: 'LILN', a: 'LILN', aereo: 'I-ISEB', modello: '', minuti: 54, ruolo: 'PIC', istruttore: '', decolli: 1, ammaraggi: 1, partenza: '09:00', arrivo: '09:54', nota: '', tachOn: 120, tachOff: 120.9, carburante: null, otov: null }];
+    return { ok: true, logbook: JSON.parse(JSON.stringify(logbookDemo)) };
+  }
+  if (/Logbook$/.test(azione)) { logbookDemo = applicaLogbook(logbookDemo || (demo('logbook'), logbookDemo), [{ azione, corpo }]); return { ok: true }; }
+  if (azione === 'stato') return JSON.parse(JSON.stringify(statoDemo));
+  statoDemo = { ...applicaOperazioni(statoDemo, [{ azione, corpo }]), ok: true };
+  return { ok: true };
+}
+
+// ---- DOM
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs = {}, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? (k.startsWith('aria-') ? 'true' : '') : v);
+  }
+  e.append(...figli.flat(Infinity).filter((f) => f != null && f !== false));
+  return e;
+}
+// Icone a tratto (i simboli stanno in index.html).
+const icona_ = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+const PENNA = icona_('penna'), CESTINO = icona_('cestino'), NOTA = icona_('nota'), PIU = icona_('piu'), CALENDARIO = icona_('calendario'), SPUNTA = icona_('spunta'), LINK = icona_('link'), ORGANIGRAMMA = icona_('i-organigramma'), VENTO = icona_('i-vento'), OCCHIO = icona_('i-occhio'), PIOGGIA = icona_('i-pioggia'), NUVOLA = icona_('i-nuvola'), AVVISO = icona_('i-avviso'), OMINO = icona_('i-omino'), BANDIERA_IT = icona_('i-bandiera-it'), MAPPA = icona_('i-mappa'), AEREO = icona_('i-aereo'), FRECCIA = icona_('i-freccia'), QUOTA = icona_('i-quota'), BUSSOLA = icona_('i-bussola'), VELOCITA = icona_('i-velocita'), PAUSA = icona_('i-pausa'), INDIETRO = icona_('i-indietro'), OROLOGIO = icona_('i-orologio'), PLAY = icona_('i-play').replace('class="i"', 'class="i pieno"');
+const icona = (html) => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; };
+// Una finestra aperta senza dare il fuoco a nessun campo: la tastiera del telefono non deve comparire da sola.
+function apriFinestra(d) {
+  d.setAttribute('tabindex', '-1');
+  d.setAttribute('autofocus', '');
+  if (!d.isConnected) document.body.append(d);
+  d.showModal();
+  d.focus({ preventScroll: true }); // il fuoco va alla finestra, non al primo campo
+}
+// La nota è un campo che cresce con il testo fino a un tetto, poi scorre: la finestra non si rompe con note lunghe.
+function adattaNota(t) {
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight + 2, Math.round(innerHeight * 0.38)) + 'px';
+}
+
+// replaceChildren scriverebbe «null» al posto dei figli vuoti: li togliamo, come fa h().
+const _sostituisci = Element.prototype.replaceChildren;
+Element.prototype.replaceChildren = function (...figli) { return _sostituisci.apply(this, figli.flat(Infinity).filter((f) => f != null && f !== false)); };
