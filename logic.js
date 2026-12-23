@@ -52,6 +52,12 @@ class Coda {
     return voce;
   }
 
+  // Toglie le modifiche non ancora partite che `scarta` riconosce.
+  togli(scarta) {
+    this.voci = this.voci.filter((v) => !scarta(v));
+    this.storico = this.storico.filter((v) => v.inviata || !scarta(v));
+  }
+
   pronte(adesso) { return this.voci.filter((v) => adesso - v.creata >= ATTESA_MS); }
 
   tutte() { return [...this.voci]; }
@@ -126,7 +132,9 @@ function applicaOperazioni(stato, ops) {
   const passeggeri = (ids) => ids.map((id) => ({ id, nome: (s.persone.find((p) => p.id === id) || {}).nome || '' }));
   const presenti = (c, campi) => Object.fromEntries(campi.filter((k) => c[k] !== undefined).map((k) => [k, c[k]]));
   ops.forEach(({ azione, corpo: c }) => {
-    if (azione === 'nuovoVolo') {
+    if (azione === 'nuovaPersona') {
+      s.persone.push({ id: c.id, nome: c.nome });
+    } else if (azione === 'nuovoVolo') {
       s.voli.push({ id: c.id, titolo: c.titolo, quando: c.quando, luogo: c.luogo, passeggeri: passeggeri(c.passeggeri || []),
         stato: c.quando ? 'organizzato' : 'da organizzare', nota: c.nota || '', calendario: '' });
     } else if (azione === 'modificaVolo' && volo(c.id)) {
@@ -134,7 +142,9 @@ function applicaOperazioni(stato, ops) {
       Object.assign(v, presenti(c, ['titolo', 'luogo', 'quando', 'nota']));
       if (c.quando !== undefined) v.stato = c.quando ? 'organizzato' : 'da organizzare';
       if (c.passeggeri !== undefined) v.passeggeri = passeggeri(c.passeggeri);
-    } else if (azione === 'eliminaVolo' || azione === 'volato') {
+    } else if (azione === 'volato') {
+      if (volo(c.id)) volo(c.id).spuntato = true; // resta in lista, spuntato e barrato, finché la modifica non parte
+    } else if (azione === 'eliminaVolo') {
       s.voli = s.voli.filter((x) => x.id !== c.id);
     } else if (azione === 'nuovaScadenza') {
       s.scadenze.push({ id: c.id, documento: c.documento, rilasciata: c.rilasciata || '', rinnovo: c.rinnovo || '', stato: '', nota: c.nota || '' });
@@ -150,7 +160,7 @@ function applicaOperazioni(stato, ops) {
 // Colore di una misura del meteo (stesse soglie del semaforo in gas/Meteo.gs): le nuvole non hanno un giudizio.
 // Il vento: a Como (idrovolante) già sopra i 4 nodi di vento medio c'è attenzione (stessa regola di gas/Meteo.gs).
 const coloreVento = (club, vento, raffiche) => (raffiche >= 20 ? 'rosso' : raffiche >= 12 || (club === 'Como' && vento > 4) ? 'giallo' : 'verde');
-const coloreMeteo = (misura, v) => ({ vento: v >= 20 ? 'rosso' : v >= 12 ? 'giallo' : 'verde', visibilita: v < 5 ? 'rosso' : v < 8 ? 'giallo' : 'verde', pioggia: v >= 1 ? 'rosso' : v > 0.1 ? 'giallo' : 'verde' }[misura] || 'neutra');
+const coloreMeteo = (misura, v) => ({ vento: v >= 20 ? 'rosso' : v >= 12 ? 'giallo' : 'verde', visibilita: v < 5 ? 'rosso' : v < 8 ? 'giallo' : 'verde', pioggia: v >= 10 ? 'rosso' : v > 0.1 ? 'giallo' : 'verde' }[misura] || 'neutra');
 
 // ---- Piuma (logbook). Il tachimetro è in ore e centesimi: 1 centesimo = 0,6 minuti (stessa regola in gas/Logbook.gs).
 const AEREI_VENEGONO = ['I-ISEB', 'I-CCBF', 'I-ROCO']; // modello, peso e bilanciamento di questi mancano ancora
@@ -168,11 +178,14 @@ const minutiVolati = (m) => (m >= 60 ? `${Math.floor(m / 60)}'${due(m % 60)}''` 
 const oreMinuti = (m) => `${Math.floor(m / 60)}:${due(m % 60)}`;
 const virgola = (n) => String(n).replace('.', ',');
 const giornoIt = (quando) => quando.slice(0, 10).split('-').reverse().join('/');
+const inMinuti = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const minutiTra = (da, a) => (inMinuti(a) - inMinuti(da) + 1440) % 1440; // un volo può finire dopo mezzanotte
 
-// Ogni riga del logbook, con i campi calcolati dal tachimetro (come li scrive lo script).
+// Ogni riga del logbook come la scrive lo script: minuti tra inizio e fine (dal tachimetro solo se la fine manca).
 function rigaDaCorpo(c) {
-  const minuti = minutiDaTach(c.tachOn, c.tachOff), partenza = c.quando.slice(11, 16);
-  return { ...c, minuti, partenza, arrivo: oraDopo(partenza, minuti), modello: c.modello || (AEREI_VENEGONO.includes(c.aereo) ? '' : c.aereo === 'I-GNHR' ? 'C-172 M' : 'C-172 IDRO'), decolli: 1, ammaraggi: 1, istruttore: c.ruolo === 'Duale' ? c.istruttore : '' };
+  const partenza = c.quando.slice(11, 16), minuti = c.arrivo ? minutiTra(partenza, c.arrivo) : minutiDaTach(c.tachOn, c.tachOff);
+  return { ...c, minuti, partenza, arrivo: c.arrivo || oraDopo(partenza, minuti), modello: c.modello || (AEREI_VENEGONO.includes(c.aereo) ? '' : c.aereo === 'I-GNHR' ? 'C-172 M' : 'C-172 IDRO'),
+    decolli: c.decolli ?? 1, ammaraggi: c.ammaraggi ?? 1, decolliNotte: c.decolliNotte ?? 0, ammaraggiNotte: c.ammaraggiNotte ?? 0, istruttore: c.ruolo === 'Duale' ? c.istruttore : '' };
 }
 
 // Il logbook con sopra le operazioni ancora in coda.
@@ -187,34 +200,11 @@ function applicaLogbook(righe, ops) {
   return r.sort((a, b) => b.quando.localeCompare(a.quando));
 }
 
-// CSV identico al foglio «Ore di Volo» dell'Excel (esportato da Excel in italiano: separatore «;», 21 colonne A-U): riga 1 il nome, righe 2-3 le intestazioni
-// (celle unite = vuote), poi i voli dal più vecchio, poi i TOTALI. Orari «h:mm», totali «[h]:mm». Il foglio segna i decolli e gli ammaraggi con «X» fino al 24/07/2022
-// (poi con il numero); in colonna R ci sono le note (Primo solo, Esame, Renewal): sono le Note di Notion. Il blocco «Stima del costo» è un conto tuo e non c'è.
-const FINE_X = '2022-07-25';
-function righeCsv(righe, pilota = '') {
-  const riga = (...c) => [...c, ...Array(21 - c.length).fill('')];
-  const campo = (x) => (/[;"\r\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
-  const ordinate = [...righe].sort((a, b) => a.quando.localeCompare(b.quando));
-  const x = (r, n) => (r.quando < FINE_X && n === 1 ? 'X' : n || '');
-  const tot = { deco: 0, ammar: 0, m: 0, pic: 0, duale: 0 };
-  const corpo = ordinate.map((r) => {
-    const pic = r.ruolo !== 'Duale', tempo = oreMinuti(r.minuti);
-    tot.deco += r.decolli; tot.ammar += r.ammaraggi; // la «X» del foglio vale uno
-    tot.m += r.minuti; tot[pic ? 'pic' : 'duale'] += r.minuti;
-    return riga(giornoIt(r.quando), r.partenza.replace(/^0/, ''), r.da, r.arrivo.replace(/^0/, ''), r.a, r.modello, r.aereo, pic ? 'Self' : r.istruttore, x(r, r.decolli), '', x(r, r.ammaraggi), '', tempo, pic ? tempo : '', '', pic ? '' : tempo, '',
-      r.nota || '');
-  });
-  const testa = [riga(pilota), riga('Data', 'Partenza', '', 'Arrivo', '', 'Aeromobile', '', 'Nome PIC', 'Decolli', '', 'Ammaraggi', '', 'Tempo di volo'),
-    riga('', 'Orario', 'Luogo', 'Orario', 'Luogo', 'Modello', 'Identificativo', '', 'Giorno', 'Notte', 'Giorno ', 'Notte', 'Totale', 'Pilota in comando', 'Copilota', 'Duale', 'Istruttore')];
-  const totali = riga('', '', '', '', '', '', 'TOTALI', '', tot.deco, 0, tot.ammar, 0, oreMinuti(tot.m), oreMinuti(tot.pic), '0:00', oreMinuti(tot.duale), '0:00');
-  return [...testa, ...corpo, riga(), totali].map((r) => r.map(campo).join(';')).join('\r\n') + '\r\n';
-}
-
 // Le righe da riportare in segreteria dopo il volo (per ora uguali per Como e Venegono).
 function messaggioSegreteria(c, club) {
-  const v = rigaDaCorpo(c);
+  const v = rigaDaCorpo(c), tach = (n) => (n == null ? '-' : virgola(n.toFixed(2)));
   return [`Aeroclub ${club}`, `Aereo: ${v.aereo}`, `Data: ${giornoIt(v.quando)}`, `Partenza: ${v.partenza} da ${v.da}`, `Arrivo: ${v.arrivo} a ${v.a}`,
-    `Tachimetro: ${virgola(v.tachOn.toFixed(2))} prima, ${virgola(v.tachOff.toFixed(2))} dopo (${oreMinuti(v.minuti)})`,
+    v.tachOn != null || v.tachOff != null ? `Tachimetro: ${tach(v.tachOn)} prima, ${tach(v.tachOff)} dopo (${oreMinuti(v.minuti)})` : '',
     v.otov !== null && v.otov !== undefined ? `OTOV: ${virgola(v.otov)}` : '',
     v.carburante !== null && v.carburante !== undefined ? `Carburante prima di partire: ${v.carburante} L` : '',
     v.ruolo === 'Duale' ? `Duale con ${v.istruttore}` : 'Comandante: PIC'].filter(Boolean);
@@ -297,8 +287,9 @@ function applicaPiani(piani, ops) {
   ops.forEach(({ azione, corpo: c }) => {
     if (azione === 'salvaPiano') {
       const e = { id: c.id, titolo: c.piano.titolo, data: c.piano.data || '', aereo: c.piano.aereo || '', da: c.piano.da || '', a: c.piano.a || '' }, i = l.findIndex((x) => x.id === c.id);
-      if (i >= 0) l[i] = e; else l.unshift(e);
+      if (i >= 0) l[i] = { ...l[i], ...e }; else l.unshift(e); // salvare di nuovo non toglie la spunta «sulla mappa»
     } else if (azione === 'eliminaPiano') l = l.filter((x) => x.id !== c.id);
+    else if (azione === 'segnaPiano') l = l.map((x) => (x.id === c.id ? { ...x, segnato: c.segnato } : x));
   });
   return l;
 }
@@ -358,6 +349,6 @@ function ticketPunto(p, i, tempo) {
 if (typeof module !== 'undefined') {
   module.exports = { ATTESA_MS, due, giornoLocale, piuGiorni, giorniTra, quandoDa, giornoDi, nuovoId, Coda,
     LUOGHI, istruttoreRichiesto, pillolaScadenza, meseGriglia, elementiCalendario, applicaOperazioni, ordinaVoli, conOggi, clubDellaRegola, regolaDelClub, volaEntroDelClub, haDC, conDC, senzaDC, istruttoreDi,
-    coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, oraDopo, oreMinuti, minutiVolati, applicaLogbook, righeCsv, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
+    coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
     virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani };
 }

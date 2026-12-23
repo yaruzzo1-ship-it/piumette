@@ -50,12 +50,21 @@ const campo = (testo, chiave, attrs = {}) => h('label', {}, testo, h('input', { 
 // Un blocco della Preparazione: il titolo dice a cosa serve ciò che c'è dentro.
 const gruppo = (titolo, aiuto, ...figli) => h('div', { class: 'gruppo' }, h('h3', {}, titolo), h('p', { class: 'meta' }, aiuto), figli);
 
+// L'elenco dei piani salvati, in Preparazione e in In volo: chi è segnato sulla mappa ha la mappetta verde.
+let listaAperta = false; // il ridisegno (per esempio dopo una spunta) non richiude l'elenco
+const mappetta = (p) => (p && p.segnato ? h('span', { class: 'mappetta', role: 'img', 'aria-label': 'Segnato sulla mappa' }, icona(MAPPA)) : null);
+const segnaPiano = (p, segnato) => accoda('segnaPiano', { id: p.id, segnato }, `piano «${p.titolo}» ${segnato ? 'segnato sulla mappa' : 'tolto dalla mappa'}`);
+const elencoPiani = (titolo, ...righe) => h('details', { class: 'piani-lista', open: listaAperta, ontoggle: (e) => { listaAperta = e.target.open; } }, h('summary', { class: 'tasto' }, titolo), righe);
+const rigaPiano = (p, apri, ...extra) => h('div', { class: 'riga', 'data-attuale': String(p.id === piano.id) },
+  h('button', { type: 'button', class: 'apri', onclick: () => { listaAperta = false; apri(p.id); } }, h('div', { class: 'titolo' }, mappetta(p), p.titolo), h('div', { class: 'meta' }, [p.data ? giornoIt(p.data) : '', p.aereo].filter(Boolean).join(', '))),
+  extra);
+
 function pianiSalvati() {
   const lista = pianiVista() || [];
-  return h('details', { class: 'piani-lista' }, h('summary', { class: 'tasto' }, `Piani salvati (${lista.length})`),
+  return elencoPiani(`Piani salvati (${lista.length})`,
     h('div', { class: 'riga' }, h('button', { type: 'button', class: 'apri', onclick: () => apriPiano('') }, h('div', { class: 'titolo' }, 'Nuovo piano'), h('div', { class: 'meta' }, 'Parti da un foglio vuoto'))),
-    lista.map((p) => h('div', { class: 'riga', 'data-attuale': String(p.id === piano.id) },
-      h('button', { type: 'button', class: 'apri', onclick: () => apriPiano(p.id) }, h('div', { class: 'titolo' }, p.titolo), h('div', { class: 'meta' }, [p.data ? giornoIt(p.data) : '', p.aereo].filter(Boolean).join(', '))),
+    lista.map((p) => rigaPiano(p, apriPiano,
+      h('label', { class: 'segna' }, h('input', { type: 'checkbox', checked: !!p.segnato, 'aria-label': `${p.titolo}: segnato sulla mappa`, onchange: (e) => segnaPiano(p, e.target.checked) }), 'Sulla mappa'),
       h('button', { type: 'button', class: 'icona-tasto piccolo cestino', 'aria-label': `Elimina il piano ${p.titolo}`, onclick: () => eliminaPiano(p) }, icona(CESTINO)))));
 }
 
@@ -239,22 +248,22 @@ function disegnaInVolo() {
   return els;
 }
 
-// In volo: il piano si sceglie da un menu a tendina tra quelli salvati (quello aperto in Preparazione, anche non fissato, è sempre tra le voci).
+// In volo: il piano si sceglie dallo stesso elenco (un menu nativo non può mostrare la mappetta).
 async function cambiaPianoInVolo(id) {
+  if (id === piano.id) return disegnaPiano(); // è già quello aperto: il volo in corso resta
   if (inVolo.partenza != null && !(await confermaEliminazione('Cambiando piano si azzera il volo in corso. Continuo?', 'Sei sicuro?', 'Cambia piano', false))) return disegnaPiano();
   apriPiano(id);
 }
 function sceltaPianoInVolo() {
-  const lista = pianiVista() || [], salvato = lista.some((p) => p.id === piano.id);
-  return h('label', {}, 'Piano di volo', h('select', { onchange: (e) => cambiaPianoInVolo(e.target.value) },
-    salvato ? null : h('option', { value: piano.id, selected: true }, piano.titolo ? `${piano.titolo} (non fissato)` : 'Scegli un piano'),
-    lista.map((p) => h('option', { value: p.id, selected: p.id === piano.id }, `${p.titolo}${p.data ? ' (' + giornoIt(p.data) + ')' : ''}`))));
+  const lista = pianiVista() || [], scelto = lista.find((p) => p.id === piano.id);
+  const nome = scelto ? scelto.titolo : piano.titolo ? `${piano.titolo} (non fissato)` : 'scegli un piano';
+  return elencoPiani([mappetta(scelto), `Piano di volo: ${nome}`], lista.map((p) => rigaPiano(p, cambiaPianoInVolo)));
 }
 
 const MODI = [['prepara', 'Preparazione', MAPPA], ['volo', 'In volo', AEREO]];
 function disegnaPiano() {
   $('s-piano').replaceChildren(barraAnnulla(),
-    h('div', { class: 'scelta modi' }, MODI.map(([m, et, ico]) => h('button', { type: 'button', 'aria-pressed': String(modoPiano === m), onclick: () => { modoPiano = m; disegnaPiano(); } }, icona(ico), et))),
+    h('div', { class: 'scelta modi' }, MODI.map(([m, et, ico]) => h('button', { type: 'button', 'aria-pressed': String(modoPiano === m), onclick: () => { modoPiano = m; listaAperta = false; disegnaPiano(); } }, icona(ico), et))),
     modoPiano === 'prepara' ? disegnaPrepara() : disegnaInVolo());
   if (modoPiano === 'prepara') aggiornaTotali();
 }

@@ -21,7 +21,7 @@ function disegnaTestata() {
 
 function inModifica() {
   const a = document.activeElement;
-  return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && $('s-' + scheda).contains(a);
+  return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && $('s-' + scheda).contains(a); // una casella spuntata non ha niente di scritto da perdere
 }
 
 function disegna() {

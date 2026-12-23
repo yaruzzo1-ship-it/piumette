@@ -60,6 +60,7 @@
   .scelta > * { flex: 1; min-width: 0; }
   .scelta.aerei { display: grid; grid-template-columns: repeat(3, 1fr); } /* nove aerei: tre per riga, senza andare a capo nel nome */
   .scelta.liberi > * { flex: 0 1 auto; padding-inline: 14px; } /* tante persone: vanno a capo invece di stringersi */
+  .nuova-persona { display: inline-flex; align-items: center; gap: 6px; border-style: dashed; }
   .scelta button { font-size: 14px; padding: 6px 4px; min-height: 44px; background: var(--sfondo); }
   .scelta button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: var(--su); font-weight: 600; }
   .grande { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; min-height: 54px; font-size: 18px; font-weight: 700; background: var(--accento); border-color: var(--accento); color: var(--su); border-radius: 10px; }
@@ -148,6 +149,9 @@
   .gruppo { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--bordo); } .gruppo h3 { margin: 0; font-size: 17px; color: var(--accento); } .gruppo > .meta { margin: 2px 0 0; }
   .modi button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600; } .modi button .i { width: 20px; height: 20px; }
   .modello { margin: 6px 0 0; font-size: 13px; color: var(--tenue); }
+  .per-segreteria { margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--bordo); font-size: 17px; color: var(--accento); }
+  .mappetta { display: inline-flex; vertical-align: -3px; margin-right: 6px; color: var(--verde); } .mappetta .i { width: 18px; height: 18px; }
+  .piani-lista .segna { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 62px; min-height: 44px; margin: 0; font-size: 11px; color: var(--tenue); } .piani-lista .segna input { width: 22px; height: 22px; margin: 0; accent-color: var(--verde); }
   .piani-lista .riga { margin-top: 6px; } .piani-lista button.apri { flex: 1; min-height: 44px; text-align: left; border: none; background: none; padding: 4px 6px; font-weight: 600; color: var(--testo); } .piani-lista .riga[data-attuale="true"] { border-color: var(--accento); }
   .tabella { margin-top: 12px; padding: 8px 10px 10px; border: 1px solid var(--bordo); border-radius: 12px; } .tabella h3 { margin: 0; font-size: 16px; }
   .tab-riga { display: grid; grid-template-columns: 1fr 100px 32px; gap: 6px; align-items: center; margin-top: 6px; } .tab-riga input { margin-top: 0; } .tab-testa { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--tenue); }
@@ -186,6 +190,18 @@
   .meta { font-size: 13px; color: var(--tenue); }
   .spunta { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
   .spunta .i { width: 20px; height: 20px; }
+  .riga.fatta .testo > .titolo, .riga.fatta .testo > .meta { text-decoration: line-through; color: var(--tenue); }
+  .tendine { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .tendine button { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 52px; font-weight: 700; border: 2px solid var(--c); border-bottom-width: 5px; border-radius: 12px; background: color-mix(in srgb, var(--c) 12%, var(--sfondo)); }
+  .tendine [data-foglio="log"] { --c: var(--piuma); } .tendine [data-foglio="grafici"] { --c: var(--volo); }
+  dialog.foglio { width: 100%; max-width: 480px; max-height: 85dvh; margin: auto auto 0; padding: 0 12px 24px; border: 2px solid var(--accento); border-bottom: 0; border-radius: 18px 18px 0 0; }
+  dialog.foglio[open] { animation: sale .3s cubic-bezier(.16, 1, .3, 1); }
+  @keyframes sale { from { transform: translateY(40%); opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { dialog.foglio[open] { animation: none; } }
+  .foglio-testa { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 6px; background: var(--sfondo); }
+  .foglio-testa h2 { margin: 0; color: var(--accento); }
+  .blocco { padding: 6px 10px 10px; border: 1px solid var(--bordo); border-radius: 14px; background: var(--carta); }
+  .blocco figure { margin: 8px 0 0; } .blocco img { display: block; width: 100%; height: auto; border-radius: 10px; }
   .pillola { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 8px; font-size: 13px; font-weight: 600; }
   .pillola.arancio { color: var(--arancio); } .pillola.giallo { color: var(--giallo); } .pillola.rosso { color: var(--rosso); } .pillola.neutra { color: var(--tenue); }
   .nota-box { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--bordo); border-radius: 8px; font-size: 13px; color: var(--tenue); }
@@ -234,6 +250,7 @@
   <symbol id="i-mappa" viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16"/></symbol>
   <symbol id="i-aereo" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
   <symbol id="i-freccia" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-su" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
   <symbol id="i-orologio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-quota" viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
   <symbol id="i-bussola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z"/></symbol>
@@ -290,6 +307,7 @@
   <div class="scelta"><button type="button" id="v-dc" aria-pressed="false">Volo con l'istruttore (DC)</button></div>
   <div class="avviso" id="v-avviso" hidden role="status"><svg class="i" aria-hidden="true"><use href="#i-avviso"/></svg><span id="v-avviso-testo"></span></div>
   <span class="etichetta" id="v-persone-et">Chi viene</span>
+  <input id="v-cerca" type="search" autocomplete="off" maxlength="100" placeholder="Cerca o aggiungi una persona" aria-label="Cerca o aggiungi una persona">
   <div class="scelta liberi" id="v-persone" role="group" aria-labelledby="v-persone-et"></div>
   <label for="v-nota">Note<textarea id="v-nota" rows="2" maxlength="500"></textarea></label>
   <p class="errore-campo" id="v-errore" hidden></p>
@@ -298,6 +316,11 @@
     <button type="button" id="v-annulla">Chiudi</button>
     <button type="button" id="v-salva" class="conferma">Salva</button>
   </div>
+</dialog>
+
+<dialog id="foglio" class="foglio" aria-labelledby="fg-titolo">
+  <div class="foglio-testa"><h2 id="fg-titolo">Logbook</h2><button type="button" id="fg-chiudi">Chiudi</button></div>
+  <div id="fg-corpo"></div>
 </dialog>
 
 <dialog id="f-log" aria-labelledby="l-intestazione">

@@ -1,11 +1,12 @@
-// Scheda Piuma: registrare il volo appena fatto, logbook (ultime 10 righe e CSV) e grafici.
+// Scheda Piuma: registrare il volo appena fatto, logbook (ultime 10 righe ed Excel) e grafici.
 // Il modulo «Registra un volo» e quello della finestra di modifica sono lo stesso modulo (campiForm).
 let logbook = carica('logbook', null); // l'ultima risposta di «logbook»
 let registra = nuovoForm();
 let modifica = null; // il modulo nella finestra
 let logInModifica = null;
 let segreteria = 'Como';
-let tendinaLog = false, tendinaGrafici = false;
+let foglio = ''; // la tendina aperta: 'log', 'grafici' o ''
+const FOGLI = [['log', 'Logbook', 'Logbook, ultime 10 righe'], ['grafici', 'Grafici', 'Grafici di volo']];
 
 const logbookVista = () => (logbook ? applicaLogbook(logbook, coda.voci.filter((v) => /Logbook$/.test(v.azione))).slice(0, 10) : null);
 const num = (s) => (String(s).trim() === '' ? null : Number(String(s).replace(',', '.')));
@@ -20,44 +21,55 @@ async function aggiornaLogbook() {
 
 function nuovoForm(r) {
   const ora = new Date();
-  return r ? { aereo: r.aereo, da: r.da, a: r.a, data: giornoDi(r.quando), ora: r.partenza, tachOn: String(r.tachOn ?? ''), tachOff: String(r.tachOff ?? ''),
-    carburante: String(r.carburante ?? ''), otov: String(r.otov ?? ''), ruolo: r.ruolo, istruttore: r.istruttore, nota: r.nota }
-    : { aereo: '', da: AEROPORTI.Como, a: AEROPORTI.Como, data: giornoLocale(ora), ora: `${due(ora.getHours())}:${due(Math.floor(ora.getMinutes() / 5) * 5)}`,
-      tachOn: '', tachOff: '', carburante: '', otov: '', ruolo: 'PIC', istruttore: '', nota: '' };
+  return r ? { aereo: r.aereo, da: r.da, a: r.a, data: giornoDi(r.quando), ora: r.partenza, fine: r.arrivo || (r.partenza ? oraDopo(r.partenza, r.minuti) : ''), fineAuto: false,
+    decolli: String(r.decolli ?? 1), ammaraggi: String(r.ammaraggi ?? 1), decolliNotte: String(r.decolliNotte ?? 0), ammaraggiNotte: String(r.ammaraggiNotte ?? 0),
+    tachOn: String(r.tachOn ?? ''), tachOff: String(r.tachOff ?? ''), carburante: String(r.carburante ?? ''), otov: String(r.otov ?? ''), ruolo: r.ruolo, istruttore: r.istruttore, nota: r.nota }
+    : { aereo: '', da: AEROPORTI.Como, a: AEROPORTI.Como, data: giornoLocale(ora), ora: `${due(ora.getHours())}:${due(Math.floor(ora.getMinutes() / 5) * 5)}`, fine: '', fineAuto: false,
+      decolli: '1', ammaraggi: '1', decolliNotte: '0', ammaraggiNotte: '0', tachOn: '', tachOff: '', carburante: '', otov: '', ruolo: 'PIC', istruttore: '', nota: '' };
+}
+
+// L'ora di fine che viene dal tachimetro, oppure '' se non si può calcolare.
+function fineDaTach(f) {
+  const on = num(f.tachOn), off = num(f.tachOff);
+  if (!f.ora || on === null || off === null || !(off > on)) return '';
+  const minuti = minutiDaTach(on, off);
+  return minuti >= 1 && minuti <= 600 ? oraDopo(f.ora, minuti) : '';
 }
 
 // Il corpo dell'azione dal modulo, oppure {errore}.
 function corpoDa(f, id) {
-  const on = num(f.tachOn), off = num(f.tachOff);
+  const on = num(f.tachOn), off = num(f.tachOff), carburante = num(f.carburante), otov = num(f.otov);
   if (!f.aereo) return { errore: 'Scegli l\'aereo.' };
-  if (!f.data || !f.ora) return { errore: 'Scrivi data e ora di inizio.' };
-  if (on === null || off === null || Number.isNaN(on) || Number.isNaN(off)) return { errore: 'Scrivi il tachimetro prima e dopo.' };
-  if (minutiDaTach(on, off) < 1) return { errore: 'Il tachimetro dopo deve essere più alto di quello prima.' };
-  if (minutiDaTach(on, off) > 600) return { errore: 'Più di 10 ore di volo: controlla il tachimetro.' }; // lo stesso limite dello script
+  if (!f.data || !f.ora || !f.fine) return { errore: 'Scrivi data, ora di inizio e ora di fine.' };
+  const minuti = minutiTra(f.ora, f.fine);
+  if (minuti < 1 || minuti > 600) return { errore: 'Controlla l\'ora di fine: il volo deve durare tra 1 minuto e 10 ore.' }; // lo stesso limite dello script
   if (f.ruolo === 'Duale' && !f.istruttore.trim()) return { errore: 'Scrivi il nome dell\'istruttore.' };
-  const carburante = num(f.carburante), otov = num(f.otov);
-  if ([carburante, otov].some((n) => Number.isNaN(n))) return { errore: 'Carburante e OTOV sono numeri.' };
-  return { corpo: { id, quando: quandoDa(f.data, f.ora), aereo: f.aereo, da: f.da, a: f.a, ruolo: f.ruolo, istruttore: f.ruolo === 'Duale' ? f.istruttore.trim() : '',
-    tachOn: on, tachOff: off, carburante, otov, nota: f.nota.trim(), ...(datiAereo(f.aereo).tipo ? { modello: datiAereo(f.aereo).tipo } : {}) } }; // il tipo di aeromobile (EU FCL.050) è quello del database Aerei
+  const giri = Object.fromEntries(['decolli', 'ammaraggi', 'decolliNotte', 'ammaraggiNotte'].map((k) => [k, Number(f[k].trim() || 0)]));
+  if (Object.values(giri).some((n) => !Number.isInteger(n) || n < 0 || n > 99)) return { errore: 'Decolli e ammaraggi sono numeri interi.' };
+  if ([on, off, carburante, otov].some((n) => Number.isNaN(n))) return { errore: 'Tach, carburante e OTOV sono numeri.' };
+  if (on !== null && off !== null && off <= on) return { errore: 'Il Tach off deve essere più alto del Tach on.' };
+  return { corpo: { id, quando: quandoDa(f.data, f.ora), arrivo: f.fine, aereo: f.aereo, da: f.da, a: f.a, ruolo: f.ruolo, istruttore: f.ruolo === 'Duale' ? f.istruttore.trim() : '',
+    ...giri, tachOn: on, tachOff: off, carburante, otov, nota: f.nota.trim(), ...(datiAereo(f.aereo).tipo ? { modello: datiAereo(f.aereo).tipo } : {}) } }; // il tipo di aeromobile (EU FCL.050) è quello del database Aerei
 }
 
-// Minuti e ora di fine sotto al tachimetro, e il messaggio per la segreteria: si aggiornano mentre scrivi.
+// Minuti volati sotto le ore, e il messaggio per la segreteria: si aggiornano mentre scrivi.
 function anteprima(f, pre) {
   const { corpo } = corpoDa(f, 'x');
   const el = document.getElementById(pre + 'anteprima');
-  if (el) el.textContent = corpo ? `Minuti volati: ${minutiVolati(rigaDaCorpo(corpo).minuti)}, fine alle ${rigaDaCorpo(corpo).arrivo}` : 'Minuti volati: scrivi il tachimetro prima e dopo.';
+  if (el) el.textContent = f.ora && f.fine ? `Minuti volati: ${minutiVolati(minutiTra(f.ora, f.fine))}` : 'Minuti volati: scrivi l\'ora di fine (o il Tach on e off).';
   const msg = document.getElementById(pre + 'messaggio');
-  if (msg) msg.replaceChildren(...(corpo ? riquadroSegreteria(corpo) : [h('div', { class: 'meta' }, 'Compila aereo e tachimetro per vedere cosa scrivere in segreteria.')]));
+  if (msg) msg.replaceChildren(...(corpo ? riquadroSegreteria(corpo) : [h('div', { class: 'meta' }, 'Compila aereo e ore per vedere cosa scrivere in segreteria.')]));
 }
 
 // In segreteria: partenza e arrivo impilati, a destra i due tachimetri, a destra ancora i minuti volati; le altre righe sopra e sotto.
 function riquadroSegreteria(corpo) {
+  const tach = (n) => (n === null ? '-' : virgola(n.toFixed(2)));
   const v = rigaDaCorpo(corpo), righe = messaggioSegreteria(corpo, segreteria).filter((r) => !/^(Partenza|Arrivo|Tachimetro):/.test(r));
   const dato = (etichetta, ...valore) => h('div', {}, h('div', { class: 'meta' }, etichetta), h('strong', {}, ...valore));
   return [...righe.slice(0, 3).map((r) => h('div', {}, r)),
     h('div', { class: 'segr' },
       h('div', {}, dato('Partenza', v.partenza, h('small', {}, ' ' + v.da)), dato('Arrivo', v.arrivo, h('small', {}, ' ' + v.a))),
-      h('div', {}, dato('TACH ON', virgola(v.tachOn.toFixed(2))), dato('TACH OFF', virgola(v.tachOff.toFixed(2)))),
+      h('div', {}, dato('TACH ON', tach(v.tachOn)), dato('TACH OFF', tach(v.tachOff))),
       h('div', { class: 'minuti' }, dato('Minuti volati', minutiVolati(v.minuti)))),
     ...righe.slice(3).map((r) => h('div', {}, r))];
 }
@@ -66,19 +78,33 @@ function campiForm(f, pre, rifai) {
   const scelta = (valori, chiave, etichetta = (x) => x, dopo = () => {}) => h('div', { class: chiave === 'aereo' ? 'scelta aerei' : 'scelta' }, valori.map((v) => h('button', { type: 'button', 'data-club': chiave === 'aereo' ? clubDiAereo(v) : false, 'aria-pressed': String(f[chiave] === v), onclick: () => { f[chiave] = v; dopo(v); rifai(); } }, etichetta(v))));
   // scelto un aereo, si parte e si arriva dal suo aeroclub
   const suAereo = (r) => { const c = clubDiAereo(r); if (c) { f.da = f.a = AEROPORTI[c]; if (pre === 'r-') segreteria = c; } }; // la segreteria è quella del suo aeroclub
-  const campo = (id, testo, chiave, attrs) => h('label', { for: pre + id }, testo, h('input', { id: pre + id, value: f[chiave], autocomplete: 'off', oninput: (e) => { f[chiave] = e.target.value; anteprima(f, pre); }, ...attrs }));
+  const campo = (id, testo, chiave, attrs, dopo = () => {}) => h('label', { for: pre + id }, testo, h('input', { id: pre + id, value: f[chiave], autocomplete: 'off', oninput: (e) => { f[chiave] = e.target.value; dopo(); anteprima(f, pre); }, ...attrs }));
+  // l'ora di fine si compila dal tachimetro; scritta a mano resta finché il tachimetro non ne dà un'altra
+  const daTach = () => {
+    const fine = fineDaTach(f);
+    if (!fine && !f.fineAuto) return;
+    f.fine = fine; f.fineAuto = !!fine;
+    const el = document.getElementById(pre + 'fine');
+    if (el) el.value = fine;
+  };
+  const conteggio = (id, testo, chiave) => campo(id, testo, chiave, { inputmode: 'numeric' });
   const nomi = [...new Set((logbook || []).map((r) => r.istruttore).filter(Boolean))];
   const codici = Object.values(AEROPORTI), nomeAeroporto = (c) => Object.keys(AEROPORTI).find((k) => AEROPORTI[k] === c);
   return [
     h('span', { class: 'etichetta' }, 'Aereo'), scelta(aereiInApp(), 'aereo', (x) => x, suAereo),
     h('div', { class: 'campi' }, h('div', {}, h('span', { class: 'etichetta' }, 'Da'), scelta(codici, 'da', nomeAeroporto)), h('div', {}, h('span', { class: 'etichetta' }, 'A'), scelta(codici, 'a', nomeAeroporto))),
-    h('div', { class: 'campi' }, campo('data', 'Data', 'data', { type: 'date' }), campo('ora', 'Ora di inizio', 'ora', { type: 'time' })),
-    h('div', { class: 'campi' }, campo('on', 'Tachimetro prima', 'tachOn', { inputmode: 'decimal', placeholder: '123,45' }), campo('off', 'Tachimetro dopo', 'tachOff', { inputmode: 'decimal', placeholder: '123,70' })),
+    campo('data', 'Data', 'data', { type: 'date' }),
+    h('div', { class: 'campi' }, campo('ora', 'Ora di inizio', 'ora', { type: 'time' }, () => { if (f.fineAuto || !f.fine) daTach(); }), campo('fine', 'Ora di fine', 'fine', { type: 'time' }, () => { f.fineAuto = false; })),
     h('p', { class: 'meta', id: pre + 'anteprima', 'aria-live': 'polite' }),
-    h('div', { class: 'campi' }, campo('carb', 'Carburante a bordo (L)', 'carburante', { inputmode: 'decimal' }), campo('otov', 'OTOV', 'otov', { inputmode: 'decimal' })),
     h('span', { class: 'etichetta' }, 'Ruolo'), scelta(['PIC', 'Duale'], 'ruolo', (r) => (r === 'PIC' ? [icona(OMINO), 'PIC'] : [icona(OMINO), icona(OMINO), 'Duale'])),
     f.ruolo === 'Duale' ? [campo('istr', 'Istruttore', 'istruttore', { list: pre + 'istruttori' }), h('datalist', { id: pre + 'istruttori' }, nomi.map((n) => h('option', { value: n })))] : null,
+    h('div', { class: 'campi' }, conteggio('deco', 'Decolli di giorno', 'decolli'), conteggio('amm', 'Ammaraggi di giorno', 'ammaraggi')),
+    h('div', { class: 'campi' }, conteggio('deco-n', 'Decolli di notte', 'decolliNotte'), conteggio('amm-n', 'Ammaraggi di notte', 'ammaraggiNotte')),
     h('label', { for: pre + 'nota' }, 'Note', h('textarea', { id: pre + 'nota', rows: 2, maxlength: 500, oninput: (e) => { f.nota = e.target.value; adattaNota(e.target); } }, f.nota)),
+    h('h3', { class: 'per-segreteria' }, 'Per la segreteria'),
+    h('p', { class: 'meta' }, 'Facoltativi, non vanno nell\'Excel. Con Tach on e Tach off l\'ora di fine si compila da sola.'),
+    h('div', { class: 'campi' }, campo('on', 'Tach on', 'tachOn', { inputmode: 'decimal', placeholder: '123,45' }, daTach), campo('off', 'Tach off', 'tachOff', { inputmode: 'decimal', placeholder: '123,70' }, daTach)),
+    h('div', { class: 'campi' }, campo('carb', 'Carburante a bordo (L)', 'carburante', { inputmode: 'decimal' }), campo('otov', 'OTOV', 'otov', { inputmode: 'decimal' })),
   ];
 }
 
@@ -90,15 +116,21 @@ function rigaLogbook(r) {
     bottoniRiga(nome, () => apriLog(r), () => eliminaLog(r)));
 }
 
-async function esportaCsv() {
+// Il tuo Excel delle ore di volo, con in fondo i voli che gli mancano: lo compila lo script partendo dal file che hai messo su Notion.
+async function esportaExcel() {
+  const fallito = (testo) => { $('foglio').close(); mostraErrore(testo, true); }; // l'errore sta nella pagina, sotto il foglio
+  const inCoda = () => coda.voci.some((v) => /Logbook$/.test(v.azione));
   try {
-    const r = await api('logbook', { tutti: true });
-    if (!r.ok) return mostraErrore('Non riesco a leggere il logbook: ' + r.errore, true);
-    const url = URL.createObjectURL(new Blob(['\ufeff' + righeCsv(r.logbook, (vista() || {}).pilota || '')], { type: 'text/csv;charset=utf-8' }));
-    const a = h('a', { href: url, download: 'Ore di Volo.csv' });
+    if (inCoda()) await invia(true); // il volo appena segnato deve entrare nel file: parte subito
+    if (inCoda()) return fallito('Un volo del logbook non è ancora salvato: riprova tra poco.');
+    const r = await api('excel');
+    if (!r.ok) return fallito('Excel non pronto: ' + r.errore);
+    const bytes = Uint8Array.from(atob(r.file), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = h('a', { href: url, download: r.nome });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-  } catch (err) { mostraErrore('Il CSV ha bisogno della rete: riprova quando sei collegato.', true); }
+  } catch (err) { fallito('Per l\'Excel serve la rete: riprova quando sei collegato.'); }
 }
 
 function salvaRegistrazione() {
@@ -111,15 +143,29 @@ function salvaRegistrazione() {
   window.scrollTo(0, 0);
 }
 
+// Logbook e grafici: ognuno nel suo blocco, dentro un foglio che sale dal basso (come le tendine di Pesetto).
+function corpoLogbook() {
+  const righe = logbookVista();
+  return [righe ? (righe.length ? righe.map(rigaLogbook) : h('p', { class: 'tenue' }, 'Il logbook è vuoto.')) : h('p', { class: 'tenue' }, config().url ? 'Carico il logbook…' : 'Collega lo script nelle impostazioni.'),
+    h('button', { type: 'button', class: 'secondario', onclick: esportaExcel }, 'Esporta Excel')];
+}
+function disegnaFoglio() {
+  if (!foglio) return;
+  $('fg-titolo').textContent = FOGLI.find(([id]) => id === foglio)[2];
+  $('fg-corpo').replaceChildren(barraAnnulla(), h('div', { class: 'blocco' }, foglio === 'log' ? corpoLogbook() : disegnaGraficiPiuma()));
+}
+function apriFoglio(id) {
+  foglio = id;
+  disegnaPiuma();
+  apriFinestra($('foglio'));
+  if (id === 'grafici') aggiornaGrafici();
+}
+
 function disegnaPiuma() {
   const s = vista();
-  const righe = logbookVista();
   $('s-piuma').replaceChildren(
     barraAnnulla(),
-    h('details', { open: tendinaLog, ontoggle: (e) => { tendinaLog = e.target.open; } }, h('summary', { class: 'tasto' }, 'Logbook, ultime 10 righe'),
-      righe ? (righe.length ? righe.map(rigaLogbook) : h('p', { class: 'tenue' }, 'Il logbook è vuoto.')) : h('p', { class: 'tenue' }, config().url ? 'Carico il logbook…' : 'Collega lo script nelle impostazioni.'),
-      h('button', { type: 'button', class: 'secondario', onclick: esportaCsv }, 'Esporta file CSV')),
-    h('details', { open: tendinaGrafici, ontoggle: (e) => { tendinaGrafici = e.target.open; if (tendinaGrafici) aggiornaGrafici(); } }, h('summary', { class: 'tasto' }, 'Grafici di volo'), disegnaGraficiPiuma()),
+    h('div', { class: 'tendine' }, FOGLI.map(([id, nome]) => h('button', { type: 'button', 'data-foglio': id, 'aria-haspopup': 'dialog', 'aria-expanded': String(foglio === id), onclick: () => apriFoglio(id) }, nome, icona(SU)))),
     h('h2', {}, 'Registra un volo'),
     campiForm(registra, 'r-', disegnaPiuma),
     h('div', { class: 'riquadro viola' }, h('h2', {}, 'In segreteria'),
@@ -127,6 +173,7 @@ function disegnaPiuma() {
       h('div', { class: 'messaggio', id: 'r-messaggio' })),
     h('button', { type: 'button', class: 'grande conferma', onclick: salvaRegistrazione }, icona(SPUNTA), 'Segna sul logbook'));
   anteprima(registra, 'r-');
+  disegnaFoglio();
 }
 
 // Grafici: le immagini che l'automazione su GitHub tiene aggiornate in Notion (gli indirizzi durano un'ora: si chiedono quando si apre la tendina).
@@ -168,6 +215,8 @@ async function eliminaLog(r) {
 }
 
 function iniziaPiuma() {
+  $('fg-chiudi').onclick = () => $('foglio').close();
+  $('foglio').onclose = () => { foglio = ''; disegnaPiuma(); };
   $('l-annulla').onclick = () => $('f-log').close();
   $('l-salva').onclick = salvaLog;
   $('l-elimina').onclick = () => eliminaLog(logInModifica);

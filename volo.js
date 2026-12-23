@@ -12,6 +12,7 @@ let voloAperto = null; // il volo in modifica; null = nuovo volo
 let scadenzaAperta = null;
 let luogoScelto = 'Como';
 let personeScelte = new Set();
+let personeNuove = []; // scritte in «Chi viene» e non ancora su Notion: partono con il volo
 let dcScelto = false;
 
 const dataIt = (g, opzioni) => new Date(g + 'T12:00:00').toLocaleDateString('it-IT', opzioni);
@@ -103,13 +104,14 @@ const bottoniRiga = (nome, modifica, elimina) => [
 const nomiDi = (v) => v.passeggeri.map((p) => p.nome).filter(Boolean);
 const notaBox = (t) => (t ? h('div', { class: 'nota-box' }, icona(NOTA), h('span', {}, t)) : null);
 
-// La spunta di un volo in programma, come un promemoria: si può mettere in qualsiasi momento (e si annulla entro 30 secondi).
-const spuntaVolo = (v, titolo) => h('button', { type: 'button', class: 'spunta conferma', 'aria-label': `Spunta: ${titolo}`, onclick: () => accoda('volato', { id: v.id }, `spuntato «${titolo}»`) }, icona(SPUNTA));
+// La spunta di un volo, come un promemoria: si illumina di verde, il testo si barra e dopo 30 secondi il volo sparisce. Un secondo tocco la toglie.
+const spuntaVolo = (v, titolo) => h('button', { type: 'button', class: v.spuntato ? 'spunta conferma' : 'spunta', 'aria-pressed': String(!!v.spuntato), 'aria-label': `Spunta: ${titolo}`,
+  onclick: () => (v.spuntato ? annullaVoce((x) => x.azione === 'volato' && x.corpo.id === v.id) : accoda('volato', { id: v.id }, `spuntato «${titolo}»`)) }, icona(SPUNTA));
 
 // Volo con una data: riquadro del colore dell'aeroclub (blu Como, terra Venegono). Il tasto DC accanto alla penna segna il volo con istruttore (si colora e basta); riquadro giallo se è oltre la scadenza e non l'hai segnato.
 function rigaProgrammato(s, v) {
   const ist = istruttoreDi(v, s.regole), titolo = senzaDC(v.titolo), nomi = nomiDi(v);
-  return h('div', { class: 'riga cornice', 'data-club': v.luogo || 'Como' },
+  return h('div', { class: v.spuntato ? 'riga cornice fatta' : 'riga cornice', 'data-club': v.luogo || 'Como' },
     spuntaVolo(v, titolo),
     h('div', { class: 'testo' },
       h('div', { class: 'titolo' }, titolo),
@@ -125,7 +127,7 @@ function rigaProgrammato(s, v) {
 // Volo senza data: riga semplice, come le scadenze di volo.
 function rigaDaOrganizzare(v) {
   const titolo = senzaDC(v.titolo), nomi = nomiDi(v);
-  return h('div', { class: 'riga' }, spuntaVolo(v, titolo),
+  return h('div', { class: v.spuntato ? 'riga fatta' : 'riga' }, spuntaVolo(v, titolo),
     h('div', { class: 'testo' }, h('div', { class: 'titolo' }, titolo), h('div', { class: 'meta' }, ['Da programmare', v.luogo].filter(Boolean).join(', ')),
       nomi.length ? h('div', { class: 'meta' }, 'Con ' + nomi.join(', ')) : null, notaBox(v.nota)),
     bottoniRiga(titolo, () => apriVolo(v), () => eliminaVolo(v)));
@@ -174,11 +176,24 @@ function disegnaLuogo() {
   $('v-luogo').replaceChildren(...LUOGHI.map((l) => h('button', { type: 'button', 'aria-pressed': String(l === luogoScelto), onclick: () => { luogoScelto = l; disegnaLuogo(); aggiornaAvviso(); } }, l)));
 }
 
+const senzaAccenti = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// Le persone da scegliere, filtrate da quello che scrivi; chi è già scelto resta sempre in vista.
 function disegnaPersone() {
-  const persone = (vista() || { persone: [] }).persone;
-  $('v-persone').replaceChildren(...(persone.length ? persone.map((p) => h('button', { type: 'button', 'aria-pressed': String(personeScelte.has(p.id)),
-    onclick: () => { personeScelte.has(p.id) ? personeScelte.delete(p.id) : personeScelte.add(p.id); disegnaPersone(); } }, p.nome))
-    : [h('p', { class: 'meta' }, 'Nessuna persona in Notion.')]));
+  const scritto = $('v-cerca').value.trim(), cerca = senzaAccenti(scritto);
+  const persone = [...(vista() || { persone: [] }).persone, ...personeNuove];
+  const visibili = persone.filter((p) => personeScelte.has(p.id) || senzaAccenti(p.nome).includes(cerca));
+  const nuovo = scritto && !persone.some((p) => senzaAccenti(p.nome) === cerca);
+  const aggiungi = () => {
+    const p = { id: nuovoId(), nome: scritto };
+    personeNuove.push(p); personeScelte.add(p.id);
+    $('v-cerca').value = '';
+    disegnaPersone();
+  };
+  $('v-persone').replaceChildren(
+    visibili.map((p) => h('button', { type: 'button', 'aria-pressed': String(personeScelte.has(p.id)),
+      onclick: () => { personeScelte.has(p.id) ? personeScelte.delete(p.id) : personeScelte.add(p.id); disegnaPersone(); } }, p.nome)),
+    nuovo ? h('button', { type: 'button', class: 'nuova-persona', onclick: aggiungi }, icona(PIU), `Aggiungi «${scritto}»`) : null,
+    !visibili.length && !nuovo ? h('p', { class: 'meta' }, 'Nessuna persona in Notion: scrivi un nome per aggiungerla.') : null);
 }
 
 // Giallo con il segnale di attenzione se la data cade oltre la scadenza mensile dell'aeroclub scelto.
@@ -201,6 +216,8 @@ function apriVolo(v, giorno = '') {
   $('v-data').value = v && v.quando ? giornoDi(v.quando) : giorno;
   $('v-ora').value = v ? oraDi(v.quando) : '';
   personeScelte = new Set(v ? v.passeggeri.map((p) => p.id) : []);
+  personeNuove = [];
+  $('v-cerca').value = '';
   disegnaPersone();
   $('v-nota').value = v ? v.nota : '';
   errore('v-errore', '');
@@ -217,9 +234,10 @@ function salvaVolo() {
   const quando = quandoDa($('v-data').value, $('v-data').value ? $('v-ora').value : '');
   const nota = $('v-nota').value.trim();
   const passeggeri = [...personeScelte];
-  const v = voloAperto;
+  const v = voloAperto, gruppo = nuovoId(); // persone nuove e volo: un solo gesto, si annullano insieme
+  personeNuove.filter((p) => personeScelte.has(p.id)).forEach((p) => accoda('nuovaPersona', p, `nuova persona «${p.nome}»`, gruppo));
   if (!v) {
-    accoda('nuovoVolo', { id: nuovoId(), titolo, luogo: luogoScelto, quando, passeggeri, nota }, `nuovo volo «${nome}»`);
+    accoda('nuovoVolo', { id: nuovoId(), titolo, luogo: luogoScelto, quando, passeggeri, nota }, `nuovo volo «${nome}»`, gruppo);
   } else {
     const cambi = {};
     if (titolo !== v.titolo) cambi.titolo = titolo;
@@ -228,7 +246,7 @@ function salvaVolo() {
     if (nota !== v.nota) cambi.nota = nota;
     const prima = v.passeggeri.map((p) => p.id);
     if (prima.length !== passeggeri.length || prima.some((id) => !personeScelte.has(id))) cambi.passeggeri = passeggeri;
-    if (Object.keys(cambi).length) accoda('modificaVolo', { id: v.id, ...cambi }, `volo «${nome}» modificato`);
+    if (Object.keys(cambi).length) accoda('modificaVolo', { id: v.id, ...cambi }, `volo «${nome}» modificato`, gruppo);
   }
   $('f-volo').close();
 }
@@ -276,6 +294,7 @@ async function eliminaScadenza(x) {
 
 function iniziaVolo() {
   $('v-data').oninput = aggiornaAvviso;
+  $('v-cerca').oninput = disegnaPersone;
   $('v-dc').onclick = () => { dcScelto = !dcScelto; $('v-dc').setAttribute('aria-pressed', String(dcScelto)); aggiornaAvviso(); };
   $('v-nota').oninput = () => adattaNota($('v-nota'));
   $('s-nota').oninput = () => adattaNota($('s-nota'));

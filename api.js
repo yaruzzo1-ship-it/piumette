@@ -41,6 +41,12 @@ function annullaUltimo() {
   return v;
 }
 
+function annullaVoce(scarta) {
+  coda.togli(scarta);
+  salvaCoda();
+  ridisegna();
+}
+
 async function api(azione, corpo = {}, subito = false) {
   const c = config();
   if (c.url === 'demo') return demo(azione, corpo);
@@ -63,6 +69,8 @@ async function invia(subito = false) {
       if (r.errore === 'chiave') { mostraErrore('Chiave errata: controlla le impostazioni.'); break; }
       if (r.riprova) { mostraErrore(`Lo script è occupato, riprovo tra poco (${String(r.errore || '').slice(0, 120)}).`); break; } // la modifica resta in coda
       if (!r.ok) mostraErrore(`Non salvato: ${op.descrizione}. ${r.errore}`, true);
+      if (r.avviso) mostraErrore(r.avviso, true); // salvato, ma qualcosa a valle no (l'Excel su Notion)
+      if (op.azione === 'volato' && r.ok && stato) { stato.voli = stato.voli.filter((v) => v.id !== op.corpo.id); salva('stato', stato); } // non ricompare senza spunta mentre rileggo
       coda.inviate([op.id]); // salvata o rifiutata: in tutti e due i casi non si riprova
       salvaCoda();
       spedite++;
@@ -132,9 +140,10 @@ function demo(azione, corpo) {
     };
   }
   if (azione === 'aerei') return { ok: true, aerei: AEREI.map((reg) => ({ reg, tipo: clubDiAereo(reg) === 'Como' ? (reg === 'I-GNHR' ? 'C-172 M' : 'C-172 IDRO') : '', ias: 75, consumo: 33, vista: true, club: clubDiAereo(reg), radio: clubDiAereo(reg) === 'Como' ? 'Como Radio' : '', freq: clubDiAereo(reg) === 'Como' ? '121.005' : '' })) };
-  if (azione === 'piani') return { ok: true, piani: Object.values(pianiDemo).map((x) => ({ id: x.id, titolo: x.titolo, data: x.data, aereo: x.aereo, da: x.da, a: x.a })) };
+  if (azione === 'piani') return { ok: true, piani: Object.values(pianiDemo).map((x) => ({ id: x.id, titolo: x.titolo, data: x.data, aereo: x.aereo, da: x.da, a: x.a, segnato: !!x.segnato })) };
   if (azione === 'piano') return pianiDemo[corpo.id] ? { ok: true, piano: JSON.parse(JSON.stringify(pianiDemo[corpo.id])) } : { ok: false, errore: 'piano non trovato' };
-  if (azione === 'salvaPiano') { pianiDemo[corpo.id] = { ...corpo.piano, id: corpo.id }; return { ok: true }; }
+  if (azione === 'salvaPiano') { pianiDemo[corpo.id] = { ...corpo.piano, id: corpo.id, segnato: (pianiDemo[corpo.id] || {}).segnato }; return { ok: true }; }
+  if (azione === 'segnaPiano') { if (pianiDemo[corpo.id]) pianiDemo[corpo.id].segnato = corpo.segnato; return { ok: true }; }
   if (azione === 'eliminaPiano') { delete pianiDemo[corpo.id]; return { ok: true }; }
   if (azione === 'grafici') {
     if (window.PIUMETTE_GRAFICI) return { ok: true, ...window.PIUMETTE_GRAFICI }; // l'anteprima porta i grafici veri, disegnati con voli inventati
@@ -159,7 +168,9 @@ function demo(azione, corpo) {
     return { ok: true, logbook: JSON.parse(JSON.stringify(logbookDemo)) };
   }
   if (/Logbook$/.test(azione)) { logbookDemo = applicaLogbook(logbookDemo || (demo('logbook'), logbookDemo), [{ azione, corpo }]); return { ok: true }; }
+  if (azione === 'excel') return { ok: false, errore: 'nella prova non c\'è il tuo file su Notion' };
   if (azione === 'stato') return JSON.parse(JSON.stringify(statoDemo));
+  if (azione === 'volato') { statoDemo.voli = statoDemo.voli.filter((v) => v.id !== corpo.id); return { ok: true }; }
   statoDemo = { ...applicaOperazioni(statoDemo, [{ azione, corpo }]), ok: true };
   return { ok: true };
 }
@@ -180,7 +191,7 @@ function h(tag, attrs = {}, ...figli) {
 }
 // Icone a tratto (i simboli stanno in index.html).
 const icona_ = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-const PENNA = icona_('penna'), CESTINO = icona_('cestino'), NOTA = icona_('nota'), PIU = icona_('piu'), CALENDARIO = icona_('calendario'), SPUNTA = icona_('spunta'), LINK = icona_('link'), ORGANIGRAMMA = icona_('i-organigramma'), VENTO = icona_('i-vento'), OCCHIO = icona_('i-occhio'), PIOGGIA = icona_('i-pioggia'), NUVOLA = icona_('i-nuvola'), AVVISO = icona_('i-avviso'), OMINO = icona_('i-omino'), BANDIERA_IT = icona_('i-bandiera-it'), MAPPA = icona_('i-mappa'), AEREO = icona_('i-aereo'), FRECCIA = icona_('i-freccia'), QUOTA = icona_('i-quota'), BUSSOLA = icona_('i-bussola'), VELOCITA = icona_('i-velocita'), PAUSA = icona_('i-pausa'), INDIETRO = icona_('i-indietro'), OROLOGIO = icona_('i-orologio'), PLAY = icona_('i-play').replace('class="i"', 'class="i pieno"');
+const PENNA = icona_('penna'), CESTINO = icona_('cestino'), NOTA = icona_('nota'), PIU = icona_('piu'), CALENDARIO = icona_('calendario'), SPUNTA = icona_('spunta'), LINK = icona_('link'), ORGANIGRAMMA = icona_('i-organigramma'), VENTO = icona_('i-vento'), OCCHIO = icona_('i-occhio'), PIOGGIA = icona_('i-pioggia'), NUVOLA = icona_('i-nuvola'), AVVISO = icona_('i-avviso'), OMINO = icona_('i-omino'), BANDIERA_IT = icona_('i-bandiera-it'), MAPPA = icona_('i-mappa'), AEREO = icona_('i-aereo'), FRECCIA = icona_('i-freccia'), QUOTA = icona_('i-quota'), BUSSOLA = icona_('i-bussola'), VELOCITA = icona_('i-velocita'), PAUSA = icona_('i-pausa'), INDIETRO = icona_('i-indietro'), OROLOGIO = icona_('i-orologio'), PLAY = icona_('i-play').replace('class="i"', 'class="i pieno"'), SU = icona_('i-su');
 const icona = (html) => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; };
 // Una finestra aperta senza dare il fuoco a nessun campo: la tastiera del telefono non deve comparire da sola.
 function apriFinestra(d) {
