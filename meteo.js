@@ -15,7 +15,7 @@ async function aggiornaMeteo() {
 const GIUDIZIO = { verde: 'Buono', giallo: 'Attenzione', rosso: 'Sconsigliato' };
 const CATEGORIA = { VFR: 'verde', MVFR: 'giallo', IFR: 'rosso', LIFR: 'rosso' };
 // Siti di meteo e webcam (si aprono fuori dall'app).
-const SITI_METEO = [['3B Meteo', 'https://www.3bmeteo.com/meteo/como'], ['MeteoSvizzera', 'https://www.meteosvizzera.admin.ch/'], ['Windy', 'https://www.windy.com/45.808/9.090?45.808,9.090,10'],
+const SITI_METEO = [['3B Meteo', 'https://www.3bmeteo.com/meteo/como'], ['MeteoSvizzera', 'https://search.ch/meteo/como'], ['Windy', 'https://www.windy.com/45.808/9.090?45.808,9.090,10'],
   ['Webcam Como', 'https://www.windy.com/45.808/9.090?webcams,45.808,9.090,11'], ['Webcam Venegono', 'https://www.windy.com/45.741/8.890?webcams,45.741,8.890,11']];
 
 const tessera = (icona_, misura, valore, testo, sotto, colore = coloreMeteo(misura, valore)) => h('div', { class: 'tessera', 'data-c': colore }, icona(icona_), h('strong', {}, testo), h('span', {}, sotto));

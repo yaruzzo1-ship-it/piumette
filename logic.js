@@ -162,13 +162,15 @@ function applicaOperazioni(stato, ops) {
 const coloreVento = (club, vento, raffiche) => (raffiche >= 20 ? 'rosso' : raffiche >= 12 || (club === 'Como' && vento > 4) ? 'giallo' : 'verde');
 const coloreMeteo = (misura, v) => ({ vento: v >= 20 ? 'rosso' : v >= 12 ? 'giallo' : 'verde', visibilita: v < 5 ? 'rosso' : v < 8 ? 'giallo' : 'verde', pioggia: v >= 10 ? 'rosso' : v > 0.1 ? 'giallo' : 'verde' }[misura] || 'neutra');
 
-// ---- Piuma (logbook). Il tachimetro è in ore e centesimi: 1 centesimo = 0,6 minuti (stessa regola in gas/Logbook.gs).
+// ---- Piuma (logbook). Il tachimetro è in ore e minuti: 123,45 = 123 ore e 45 minuti (stessa regola in gas/Logbook.gs).
 const AEREI_VENEGONO = ['I-ISEB', 'I-CCBF', 'I-ROCO']; // modello, peso e bilanciamento di questi mancano ancora
 const AEREI = ['I-BISB', 'I-GDRX', 'I-PVLC', 'I-GABU', 'I-SAAB', 'I-GNHR', ...AEREI_VENEGONO];
 const CLUB_AEREI = Object.fromEntries(AEREI.map((r) => [r, AEREI_VENEGONO.includes(r) ? 'Venegono' : 'Como']));
 const clubDiAereo = (r) => CLUB_AEREI[r] || '';
 const AEROPORTI = { Como: 'LILY', Venegono: 'LILN' };
-const minutiDaTach = (on, off) => Math.max(0, Math.round((Math.round(off * 100) - Math.round(on * 100)) * 0.6));
+const minutiTach = (t) => { const c = Math.round(t * 100); return Math.floor(c / 100) * 60 + (c % 100); };
+const tachValido = (t) => Math.round(t * 100) % 100 < 60; // dopo la virgola i minuti, da 00 a 59
+const minutiDaTach = (on, off) => Math.max(0, minutiTach(off) - minutiTach(on));
 function oraDopo(hhmm, minuti) {
   const t = (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) + minuti) % 1440;
   return `${due(t / 60)}:${due(t % 60)}`;
@@ -349,6 +351,6 @@ function ticketPunto(p, i, tempo) {
 if (typeof module !== 'undefined') {
   module.exports = { ATTESA_MS, due, giornoLocale, piuGiorni, giorniTra, quandoDa, giornoDi, nuovoId, Coda,
     LUOGHI, istruttoreRichiesto, pillolaScadenza, meseGriglia, elementiCalendario, applicaOperazioni, ordinaVoli, conOggi, clubDellaRegola, regolaDelClub, volaEntroDelClub, haDC, conDC, senzaDC, istruttoreDi,
-    coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
+    coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, tachValido, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
     virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani };
 }

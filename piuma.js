@@ -31,7 +31,7 @@ function nuovoForm(r) {
 // L'ora di fine che viene dal tachimetro, oppure '' se non si può calcolare.
 function fineDaTach(f) {
   const on = num(f.tachOn), off = num(f.tachOff);
-  if (!f.ora || on === null || off === null || !(off > on)) return '';
+  if (!f.ora || on === null || off === null || !(off > on) || !tachValido(on) || !tachValido(off)) return '';
   const minuti = minutiDaTach(on, off);
   return minuti >= 1 && minuti <= 600 ? oraDopo(f.ora, minuti) : '';
 }
@@ -47,6 +47,7 @@ function corpoDa(f, id) {
   const giri = Object.fromEntries(['decolli', 'ammaraggi', 'decolliNotte', 'ammaraggiNotte'].map((k) => [k, Number(f[k].trim() || 0)]));
   if (Object.values(giri).some((n) => !Number.isInteger(n) || n < 0 || n > 99)) return { errore: 'Decolli e ammaraggi sono numeri interi.' };
   if ([on, off, carburante, otov].some((n) => Number.isNaN(n))) return { errore: 'Tach, carburante e OTOV sono numeri.' };
+  if ([on, off].some((n) => n !== null && !tachValido(n))) return { errore: 'Nel Tach dopo la virgola ci sono i minuti: da 00 a 59.' };
   if (on !== null && off !== null && off <= on) return { errore: 'Il Tach off deve essere più alto del Tach on.' };
   return { corpo: { id, quando: quandoDa(f.data, f.ora), arrivo: f.fine, aereo: f.aereo, da: f.da, a: f.a, ruolo: f.ruolo, istruttore: f.ruolo === 'Duale' ? f.istruttore.trim() : '',
     ...giri, tachOn: on, tachOff: off, carburante, otov, nota: f.nota.trim(), ...(datiAereo(f.aereo).tipo ? { modello: datiAereo(f.aereo).tipo } : {}) } }; // il tipo di aeromobile (EU FCL.050) è quello del database Aerei
@@ -102,8 +103,8 @@ function campiForm(f, pre, rifai) {
     h('div', { class: 'campi' }, conteggio('deco-n', 'Decolli di notte', 'decolliNotte'), conteggio('amm-n', 'Ammaraggi di notte', 'ammaraggiNotte')),
     h('label', { for: pre + 'nota' }, 'Note', h('textarea', { id: pre + 'nota', rows: 2, maxlength: 500, oninput: (e) => { f.nota = e.target.value; adattaNota(e.target); } }, f.nota)),
     h('h3', { class: 'per-segreteria' }, 'Per la segreteria'),
-    h('p', { class: 'meta' }, 'Facoltativi, non vanno nell\'Excel. Con Tach on e Tach off l\'ora di fine si compila da sola.'),
-    h('div', { class: 'campi' }, campo('on', 'Tach on', 'tachOn', { inputmode: 'decimal', placeholder: '123,45' }, daTach), campo('off', 'Tach off', 'tachOff', { inputmode: 'decimal', placeholder: '123,70' }, daTach)),
+    h('p', { class: 'meta' }, 'Facoltativi, non vanno nell\'Excel. Nel Tach dopo la virgola sono minuti (123,45 = 123 ore e 45). Con Tach on e Tach off l\'ora di fine si compila da sola.'),
+    h('div', { class: 'campi' }, campo('on', 'Tach on', 'tachOn', { inputmode: 'decimal', placeholder: '123,45' }, daTach), campo('off', 'Tach off', 'tachOff', { inputmode: 'decimal', placeholder: '124,30' }, daTach)),
     h('div', { class: 'campi' }, campo('carb', 'Carburante a bordo (L)', 'carburante', { inputmode: 'decimal' }), campo('otov', 'OTOV', 'otov', { inputmode: 'decimal' })),
   ];
 }

@@ -1,5 +1,5 @@
 // Cambia il numero a ogni modifica dell'app, altrimenti il telefono tiene la versione vecchia.
-const CACHE = 'piumette-v36';
+const CACHE = 'piumette-v37';
 const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
