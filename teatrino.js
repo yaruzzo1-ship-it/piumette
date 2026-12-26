@@ -52,9 +52,9 @@
   const COSE = { // x, filo dall'alto (negativo: distanza dal fondo), disegno, quanto si muove
     volo: [[34, 92, nuvola(60), 1], [350, 104, nuvola(54), 1], [306, -282, nuvola(92), .8], [70, -262, nuvola(70), .8], [196, -262, idro(104), .8], [40, -196, piuma(54, ...blu), 1.3], [262, -240, piuma(48, ...rosa), 1.3]],
     meteo: [[72, 92, sole, 1], [214, 96, nuvola(96), .8], [186, 152, goccia, 1.4], [214, 164, goccia, 1.4], [240, 150, goccia, 1.4], [334, 88, nuvola(56), 1], [286, -290, nuvola(110), .8], [262, -214, goccia, 1.4], [300, -200, goccia, 1.4], [70, -276, sole, 1]],
-    piano: [[86, 96, mappa, .9], [206, 100, bussola, 1], [318, 100, idro(76), .8], [82, -270, bussola, 1], [186, -270, idro(104), .8], [334, -300, nuvola(64), .8]],
-    peso: [[108, 92, bilancia, .7], [240, 104, valigia, 1.1], [326, 92, nuvola(62), 1], [196, -286, bilancia, .7], [60, -250, valigia, 1.1], [330, -270, nuvola(76), .8]],
-    piuma: [[56, 84, piuma(72, ...viola), 1.2], [122, 96, piuma(60, ...blu), 1.3], [190, 86, piuma(74, ...oro), 1.2], [258, 98, piuma(58, ...rosa), 1.3], [322, 86, piuma(70, ...panna), 1.2], [70, -270, piuma(76, ...blu), 1.2], [150, -250, piuma(56, ...oro), 1.3], [330, -280, piuma(80, ...viola), 1.2], [210, -276, nuvola(74), .8]],
+    piano: [[99, 80, mappa, .7], [275, 82, bussola, .8], [150, -290, idro(104), .8], [320, -310, nuvola(64), .8]],
+    peso: [[126, 72, bilancia, .6], [226, 92, valigia, .9], [286, 84, nuvola(48), .9], [196, -286, bilancia, .7], [60, -250, valigia, 1.1], [330, -270, nuvola(76), .8]],
+    piuma: [[76, 76, piuma(64, ...viola), .9], [124, 84, piuma(54, ...blu), 1], [188, 80, piuma(72, ...oro), .9], [250, 84, piuma(54, ...rosa), 1], [300, 76, piuma(64, ...panna), .9], [60, -300, piuma(70, ...blu), 1.2], [326, -310, piuma(76, ...viola), 1.2], [214, -300, nuvola(74), .8]],
   };
 
   // la scheda Meteo appende il tempo che fa; nelle altre, col sereno spariscono le nuvole
@@ -62,8 +62,8 @@
   function cose(scheda) {
     if (scheda !== 'meteo') return COSE[scheda].filter((c) => tempo !== 'sereno' || !c[2].includes('--nube2'));
     const chiaro = [momento === 'notte' ? luna : sole, 1], cade = { pioggia: goccia, temporale: goccia, neve: fiocco }[tempo], n = (w) => [nuvola(w), .8];
-    if (tempo === 'sereno') return [[72, 92, ...chiaro], [200, -276, ...chiaro]];
-    if (tempo === 'nuvole' || tempo === 'foschia') return [[72, 92, ...chiaro], [214, 96, ...n(96)], [334, 88, ...n(56)], [286, -290, ...n(110)], [70, -276, ...chiaro]];
+    if (tempo === 'sereno') return [[104, 84, ...chiaro], [200, -276, ...chiaro]];
+    if (tempo === 'nuvole' || tempo === 'foschia') return [[104, 84, ...chiaro], [202, 92, ...n(84)], [282, 86, ...n(48)], [286, -290, ...n(110)], [70, -276, ...chiaro]];
     return [[80, 90, ...n(100)], [214, 98, ...n(84)], [324, 88, ...n(74)], [286, -300, ...n(110)], [92, -290, ...n(90)], ...(cade ? [[62, 152, cade, 1.4], [98, 160, cade, 1.4], [200, 154, cade, 1.4], [232, 162, cade, 1.4], [322, 148, cade, 1.4], [262, -222, cade, 1.4], [306, -212, cade, 1.4], [88, -218, cade, 1.4]] : []), ...(tempo === 'temporale' ? [[152, 100, fulmine, 1.2], [190, -262, fulmine, 1.2]] : [])];
   }
 
@@ -71,6 +71,8 @@
   const tenda = '<svg viewBox="0 0 13 812" preserveAspectRatio="none"><path style="fill:var(--sipario2)" d="M0 0h12c4 90-5 170-1 260s-5 180-1 280 3 180-3 272H0z"/><path style="fill:var(--sipario)" d="M0 0h7c3 100-3 160-1 250s-3 200-1 290-1 180-2 272H0z"/></svg>';
   document.body.prepend(scena, crea('quinte', tenda + tenda));
   const strati = STRATI.map(([p, giu, a, d, mosso = 0, tempo = ''], i) => { const e = crea('strato ' + (tempo && tempo !== 'astro' ? 'tempo ' : '') + tempo, `<svg width="415" height="${a}">${d}</svg>`); e.style.bottom = giu + 'px'; palco.append(e); return { e, p, mosso, i }; });
+  // in Piuma l'idrovolante ammara e resta a galla, con i galleggianti dietro alla seconda onda
+  palco.insertBefore(crea('strato ammarato', `<div>${idro(124)}<svg class="schiuma" width="150" height="12">${f('nube', 'M0 12q9-10 20-5t22-3 24 3 24-4 22 4 20-1 18 6z')}</svg></div>`), strati.at(-2).e);
   const lago = strati.at(-3).e, astro = palco.querySelector('.astro circle');
   // pioggia e neve: strisce e dischetti di carta, ripetuti ogni 406 px così la discesa non ha fine
   const cade = (classe, n, pezzo) => { const uno = Array.from({ length: n }, (_, i) => pezzo((i * 97) % 440, (i * 151) % 406, i)).join(''), e = crea('strato tempo cade ' + classe, `<div><svg width="440" height="1624">${[0, 1, 2, 3].map((j) => `<g transform="translate(${26 - 26 * j / 4} ${j * 406})">${uno}</g>`).join('')}</svg></div>`); e.style.cssText = 'bottom:60px;top:0'; e.firstChild.style.cssText = 'position:absolute;top:-406px;left:0'; palco.insertBefore(e, lago); };
@@ -82,8 +84,8 @@
   let pendoli = [], nata = 0;
   function appendi(scheda) {
     pendoli.forEach((p) => { if (calmo || inVolo) p.e.remove(); else p.e.animate([{ translate: '0 0' }, { translate: '0 -900px' }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).onfinish = () => p.e.remove(); });
-    pendoli = (inVolo ? COSE.piano.slice(0, 3) : cose(scheda)).map(([x, y, html, forza], i) => {
-      const e = crea('appeso', `<div>${html}</div>`), filo = y > 0 ? y : alto + y; e.style.left = x + 'px'; e.style.setProperty('--lungo', filo + 'px');
+    pendoli = (inVolo ? COSE.piano.slice(0, 2) : cose(scheda)).map(([x, y, html, forza], i) => {
+      const e = crea(y > 0 ? 'appeso vicino' : 'appeso', `<div>${html}</div>`), filo = y > 0 ? y : alto + y; e.style.left = x + 'px'; e.style.setProperty('--lungo', filo + 'px');
       palco.insertBefore(e, lago); // davanti a Como, dietro al lago
       if (!calmo && !inVolo) e.animate([{ translate: `0 ${-filo - 150}px` }, { translate: '0 12px', offset: .6 }, { translate: '0 -5px', offset: .82 }, { translate: '0 0' }], { duration: 900, delay: 120 + i * 45, easing: 'ease-out', fill: 'backwards' });
       return { e, filo, forza, a: inVolo ? 0 : (i % 2 ? 1 : -1) * .05 * forza, w: 0, f: i * 1.7 };
@@ -91,7 +93,7 @@
   }
 
   // ---- i blocchi della scheda diventano fogli
-  const SOLI = '.scadenze-club, .tendine, .link-meteo, .modi', DA_SOLO = '.parte, .gruppo, .riquadro, .piani-lista, .timer-card', APRE = 'h2, .testa-sezione, .per-segreteria';
+  const SOLI = '.scadenze-club, .tendine, .modi', DA_SOLO = '.link-meteo, .parte, .gruppo, .riquadro, .piani-lista, .timer-card', APRE = 'h2, .testa-sezione, .per-segreteria';
   function raccogli(sezione) {
     const figli = [...sezione.children]; if (!figli.some((e) => !e.matches('.foglio-carta, .appesi, .annulla-barra'))) return;
     const fuoco = sezione.contains(document.activeElement) ? document.activeElement : null; let foglio = null;
@@ -127,6 +129,7 @@
     pendoli.forEach((p, i) => { p.w += (-.32 / (p.filo + 60) * Math.sin(p.a) + Math.sin(t / 1900 + p.f) * .000045 * p.forza * (1 + Math.min(vento, 40) / 14) + spinta * (i % 2 ? 1 : -1) * .000012) * dt; p.w *= 1 - .006 * dt; p.a = Math.max(-.2, Math.min(.2, p.a + p.w * dt)); p.e.style.transform = `rotate(${p.a.toFixed(4)}rad)`; });
     for (let i = 0; i < biglietti.length; i++) biglietti[i].style.transform = `rotate(${(Math.sin(t / 1700 + i * 2.1) * .9 * (1 + 2.5 * Math.exp(-(t - nata) / 1400))).toFixed(3)}deg)`;
   }
+  addEventListener('scroll', () => document.body.classList.toggle('scorso', scrollY > 70), { passive: true }); // le cose in alto si ritirano su: tra un foglio e l'altro restano solo i loro fili
   misura(); let largo = innerWidth; addEventListener('resize', () => { misura(); if (innerWidth !== largo) { largo = innerWidth; if (aperta) appendi(aperta); } }); // la barra del browser che va e viene non rifà la scena
   document.querySelector('meta[name="theme-color"]').content = '#a82c25';
 

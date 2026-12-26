@@ -1,11 +1,11 @@
 // Schede, testata, impostazioni e ciclo di vita dell'app.
 // Ogni scheda ha il suo colore (variabile CSS --<id>). Le schede non ancora costruite mostrano un segnaposto.
 const SCHEDE = [
-  ['volo', 'Volo', '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>', () => disegnaVolo()],
+  ['volo', 'Volo', '<path d="M22 2 2 9.500 11 13l3.500 9z"/>', () => disegnaVolo()],
   ['meteo', 'Meteo', '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>', () => disegnaMeteo()],
-  ['piano', 'Piano', '<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16"/>', () => disegnaPiano()],
-  ['peso', 'Peso', '<path d="M12 3v18M5 21h14M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>', () => disegnaPeso()],
-  ['piuma', 'Piuma', '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5zM16 8 2 22M17.5 15H9"/>', () => disegnaPiuma()],
+  ['piano', 'Piano', '<path d="M1 5.600l6.400-3.500v16.300L1 21.900zM8.800 2.100l6.400 3.500v16.300l-6.400-3.500zM16.600 5.600L23 2.100v16.300l-6.400 3.500z"/>', () => disegnaPiano()],
+  ['peso', 'Peso', '<path d="M10.900 2h2.200v2.600H20v2.200h-6.900v12.400H18v2.300H6v-2.300h4.900V6.800H4V4.600h6.900z"/><path d="M.6 14.300h8.800a4.400 4.400 0 0 1-8.800 0zM14.600 14.300h8.800a4.400 4.400 0 0 1-8.800 0z"/><path fill-rule="evenodd" d="M5 5.500L9 14.500H1zM5 8.900L3 13.300h4zM19 5.500l4 9h-8zM19 8.900l-2 4.400h4z"/>', () => disegnaPeso()],
+  ['piuma', 'Piuma', '<path fill-rule="evenodd" d="M21.500 2.500C12.500 2 5.500 6.500 5 15L2 20.700l1.900 1.200L7.300 17.300C16 17.500 22 11.500 21.500 2.500zM16.800 7.400L7.800 16l-.8-.8z"/>', () => disegnaPiuma()],
 ];
 let scheda = SCHEDE.map((s) => s[0]).find((s) => s === location.hash.slice(1)) || carica('scheda', 'volo');
 

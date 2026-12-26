@@ -7,6 +7,8 @@
   --volo: #2764a8; --piano: #a04709; --meteo: #1c7078; --peso: #2c7044; --piuma: #7549a0;
   --rosso: #b02a20; --verde: #287344; --arancio: #a04f08; --giallo: #806000; --terra: #a4562b; --su: #fffdf6;
   --buco: #dcecee; --ombra: rgb(16 40 54 / .42); --ombra-l: rgb(16 40 54 / .3);
+  /* spago sottile col bordo scuro: si vede sul cielo e sulla carta, di giorno e di notte. In punta entra in un buco della carta, fermato da un nodino. */
+  --spago: linear-gradient(90deg, #54402a .6px, #a58a62 .6px 1.8px, #54402a 1.8px) 50% 0 / 2.4px 100% no-repeat; --buco-giu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cg transform='rotate(0)'%3E%3Ccircle cx='7' cy='10.6' r='4.1' fill='%23fff' fill-opacity='.3'/%3E%3Ccircle cx='7' cy='10' r='4' fill='%230b1822'/%3E%3Cpath d='M7 0v10' stroke='%2354402a' stroke-width='2.4'/%3E%3Cpath d='M7 0v10' stroke='%23a58a62' stroke-width='1.2'/%3E%3Cpath d='M8 5.500q3 .3 3.200 3' stroke='%2354402a' stroke-width='1.900' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8 5.500q3 .3 3.200 3' stroke='%23a58a62' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='7' cy='5' rx='2.800' ry='2.200' fill='%23a58a62' stroke='%2354402a' stroke-width='.7'/%3E%3Cpath d='M5 6.200L8.800 3.700' stroke='%2354402a' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); --buco-su: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cg transform='rotate(180 7 8)'%3E%3Ccircle cx='7' cy='10.6' r='4.1' fill='%23fff' fill-opacity='.3'/%3E%3Ccircle cx='7' cy='10' r='4' fill='%230b1822'/%3E%3Cpath d='M7 0v10' stroke='%2354402a' stroke-width='2.4'/%3E%3Cpath d='M7 0v10' stroke='%23a58a62' stroke-width='1.2'/%3E%3Cpath d='M8 5.500q3 .3 3.200 3' stroke='%2354402a' stroke-width='1.900' fill='none' stroke-linecap='round'/%3E%3Cpath d='M8 5.500q3 .3 3.200 3' stroke='%23a58a62' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='7' cy='5' rx='2.800' ry='2.200' fill='%23a58a62' stroke='%2354402a' stroke-width='.7'/%3E%3Cpath d='M5 6.200L8.800 3.700' stroke='%2354402a' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E");
   --sipario: #c8382f; --sipario2: #972620; --giallo-pieno: #f4c542; --su-giallo: #1d3a4c;
   --grana: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23a)'/%3E%3C/svg%3E");
 }
@@ -30,8 +32,14 @@ strong, b { font-weight: 700; }
 .palco { position: absolute; left: 0; bottom: 0; width: 375px; height: var(--alto); transform-origin: 0 100%; transform: scale(var(--k)); }
 .strato { position: absolute; left: -20px; width: 415px; will-change: transform; } .strato svg, .appeso svg { display: block; overflow: visible; filter: drop-shadow(2px 4px 1.5px var(--ombra)); }
 .appeso { position: absolute; top: 0; width: 0; transform-origin: 0 0; will-change: transform; } .appeso::before { content: ''; position: absolute; left: -.5px; top: 0; width: 1px; height: var(--lungo); background: var(--filo); opacity: .8; }
+.appeso:not(.vicino)::before { opacity: .3; } .vicino::before { left: -1.2px; width: 2.4px; background: var(--spago); opacity: 1; } .vicino { transition: translate .45s ease-in; } .scorso .vicino { translate: 0 -260px; }
 .appeso > div { position: absolute; top: var(--lungo); transform: translateX(-50%); }
 .quinte { position: fixed; inset: 0; margin: 0 auto; max-width: 480px; z-index: 3; pointer-events: none; } .quinte svg { position: absolute; top: 0; left: 0; width: 13px; height: 100%; overflow: visible; filter: drop-shadow(0 0 2.5px var(--ombra)); } .quinte svg + svg { left: auto; right: 0; transform: scaleX(-1); }
+
+/* l'idrovolante di Piuma, sul lago */
+.ammarato { bottom: 84px; left: 0; width: 160px; translate: -190px 0; } body[data-scheda="piuma"] .ammarato { translate: 118px 0; transition: translate 1.8s cubic-bezier(.2, .7, .3, 1) .2s; }
+.ammarato > div { position: relative; transform-origin: 50% 90%; } body[data-scheda="piuma"] .ammarato > div { animation: galleggia 2.6s ease-in-out infinite alternate; } @keyframes galleggia { from { transform: translateY(-2px) rotate(-1.4deg); } to { transform: translateY(2px) rotate(1.2deg); } }
+.ammarato .schiuma { position: absolute; left: -8px; bottom: -3px; }
 
 /* ---- sipario con il titolo */
 header { position: sticky; top: 0; z-index: 20; height: 50px; gap: 8px; padding: 0 10px 0 16px; background: var(--sipario); filter: drop-shadow(0 3px 1.5px var(--ombra)); }
@@ -45,11 +53,12 @@ header h1 { font: 900 28px/1 'Londrina Solid', Karla, sans-serif; letter-spacing
 /* ---- fogli appesi l'uno all'altro */
 .foglio-carta { position: relative; margin-top: 36px; padding: 16px 14px 18px; background: var(--grana), var(--sfondo); box-shadow: 3px 5px 1.5px var(--ombra); rotate: -.3deg; }
 .foglio-carta:nth-child(even) { rotate: .3deg; } .foglio-carta:first-child { margin-top: 0; }
-.foglio-carta::before, .foglio-carta::after, .appesi > *::before { content: ''; position: absolute; width: 9px; height: 46px; top: -36px; left: 15%; background: var(--filo); pointer-events: none; --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='900'%3E%3Cpath d='M4 0h1v892H4z'/%3E%3Ccircle cx='4.500' cy='895' r='3.500'/%3E%3C/svg%3E"); -webkit-mask: var(--m) 0 100% no-repeat; mask: var(--m) 0 100% no-repeat; }
-.foglio-carta::after { left: auto; right: 15%; }
-.foglio-carta:first-child::before, .foglio-carta:first-child::after { height: 210px; top: -200px; }
+/* ogni foglio pende da due spaghi: un occhiello sul bordo di sotto di quello prima, uno sul suo */
+.foglio-carta::before, .foglio-carta::after, .appesi > :is(.tendine, .modi) > *::before, .appesi > :is(.tendine, .modi) > *::after { content: ''; position: absolute; width: 14px; height: 64px; top: -50px; left: 11%; background: var(--buco-su) 0 0 / 14px 16px no-repeat, var(--buco-giu) 0 100% / 14px 16px no-repeat, var(--spago); background-size: 14px 16px, 14px 16px, 2.4px calc(100% - 28px); background-position: 0 0, 0 100%, 50% 50%; pointer-events: none; z-index: 1; }
+.foglio-carta::after, .appesi > :is(.tendine, .modi) > *::after { left: auto; right: 11%; }
+.foglio-carta:first-child::before, .foglio-carta:first-child::after, .appesi > :is(.tendine, .modi) > *::before, .appesi > :is(.tendine, .modi) > *::after { height: 214px; top: -200px; }
+.appesi > :is(.tendine, .modi) > * { position: relative; }
 .appesi { position: relative; margin-top: 36px; } .appesi:first-child { margin-top: 0; } .appesi > * { position: relative; margin-top: 0; }
-.appesi > *::before { height: 210px; top: -200px; left: 50%; margin-left: -4.5px; }
 .foglio-carta > :first-child { margin-top: 0; }
 
 /* i titoli sono strisce incollate che sporgono dal foglio */
@@ -60,7 +69,7 @@ section h2, .testa-sezione h2, .gruppo h3, .per-segreteria { display: block; wid
 /* ---- biglietti di scadenza */
 .scadenze-club { gap: 14px; margin: 0; } .scadenza { position: relative; padding: 24px 10px 12px; border: 0; border-radius: 0; background: var(--volo); color: var(--su); box-shadow: 3px 5px 1.5px var(--ombra); transform-origin: 50% -80px; }
 .scadenza:nth-child(2) { background: var(--terra); } .scadenza .nome, .scadenza p { color: var(--su); font-size: 14px; }
-.scadenza::before { content: ''; position: absolute; left: 50%; top: -290px; width: 1px; height: 304px; background: var(--filo); } .scadenza::after { content: ''; position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--cielo2); box-shadow: inset 1.5px 2.5px 0 var(--ombra); }
+.scadenza::before { content: ''; position: absolute; left: 50%; top: -290px; width: 2.4px; margin-left: -1.2px; height: 296px; background: var(--spago); } .scadenza::after { content: ''; position: absolute; left: 50%; top: 2px; width: 14px; height: 16px; margin-left: -7px; background: var(--buco-giu); }
 .scadenza .quando { width: fit-content; margin: 5px 0 7px -16px; padding: 5px 11px 4px; font: 400 25px/1.05 'Londrina Solid', Karla, sans-serif; background: var(--sfondo); color: var(--testo); box-shadow: 2px 3px 1px var(--ombra); rotate: -1.4deg; }
 .scadenza[data-colore="rosso"] .quando { background: #c8382f; color: #fffdf6; } .scadenza[data-colore="giallo"] .quando { background: var(--giallo-pieno); color: var(--su-giallo); }
 
@@ -73,7 +82,7 @@ button:active, .link:active { translate: 1px 2px; box-shadow: 0 0 1px var(--ombr
 .grande { background: var(--accento); min-height: 56px; margin-top: 16px; font: 400 24px/1 'Londrina Solid', Karla, sans-serif; border-radius: 4px 12px 3px 9px / 9px 3px 11px 4px; box-shadow: 3px 5px 1.5px var(--ombra); }
 .conferma, .grande.conferma, .scelta button.conferma { background: var(--verde); } .elimina { background: var(--rosso); } .cestino { background: color-mix(in srgb, var(--rosso) 14%, var(--sfondo)); }
 .aggiungi { border-radius: 50%; background: var(--verde); box-shadow: 2px 4px 1px var(--ombra); }
-.link { background: var(--accento); } .link-meteo { gap: 10px; margin: 0; } .link-meteo .link { border: 0; background: var(--sfondo); color: var(--accento); }
+.link { background: var(--accento); } .link-meteo { gap: 10px; margin: 0; } .link-meteo .link { border: 0; background: color-mix(in srgb, var(--accento) 13%, var(--sfondo)); color: var(--accento); }
 .secondario { background: color-mix(in srgb, var(--accento) 13%, var(--sfondo)); border: 0; color: var(--accento); } summary.tasto { border: 0; color: var(--accento); }
 .modi { margin: 0; } .modi button { min-height: 50px; background: var(--sfondo) !important; } .modi button[aria-pressed="true"] { background: var(--accento) !important; }
 .tendine { margin: 0; gap: 14px; } .tendine button { border: 0; background: var(--c); color: var(--su); font: 400 22px/1 'Londrina Solid', Karla, sans-serif; min-height: 56px; box-shadow: 3px 5px 1.5px var(--ombra); }
@@ -122,6 +131,9 @@ dialog.foglio { border: 0; border-radius: 0; box-shadow: 0 -5px 1.5px rgb(0 0 0 
 nav { z-index: 20; align-items: end; gap: 5px; height: 84px; padding: 0 15px; border: 0; background: none; pointer-events: none; filter: drop-shadow(0 -1px 1.5px var(--ombra)); }
 nav::before { content: ''; position: absolute; inset: 44px 0 0; background: var(--sipario); }
 nav button { position: relative; pointer-events: auto; height: 66px; padding: 9px 0 0; align-content: start; border: 0; border-radius: 0; clip-path: polygon(5% 0, 95% 2%, 100% 100%, 0 100%); background: var(--a); color: var(--su); font-weight: 700; } nav button[aria-current="page"] { height: 82px; padding-top: 12px; background: var(--a); animation: linguetta .45s cubic-bezier(.3, 1.8, .5, 1); } @keyframes linguetta { from { height: 66px; } }
+/* colori pieni e icone piene, uguali di giorno e di notte */
+nav button:nth-child(n) { color: #fffdf6; background: var(--grana), var(--l); } nav button:nth-child(1) { --l: #2e6db0; } nav button:nth-child(2) { --l: #20747d; } nav button:nth-child(3) { --l: #ad570f; } nav button:nth-child(4) { --l: #31784a; } nav button:nth-child(5) { --l: #7b53a2; }
+nav button svg { width: 25px; height: 25px; fill: currentColor; stroke: none; }
 nav button:active { translate: none; } nav button:focus-visible { outline-offset: -5px; outline-color: var(--su); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* il testo del biglietto prende tutta la larghezza, i tasti vanno sotto */
@@ -183,6 +195,6 @@ details pre, details code, details .metar { font-size: 15px !important; font-wei
 dialog { --tenue: color-mix(in srgb, var(--testo) 88%, var(--sfondo)); }
 dialog.foglio { background: var(--sfondo); max-height: 90dvh; padding: 0 12px 28px; } dialog.foglio .blocco { background: none; box-shadow: none; padding: 0; }
 dialog.foglio :is(.meta, .tenue, small) { font-size: 15px; line-height: 1.4; } dialog.foglio strong { font-size: 18px; }
-dialog.foglio .grafico { margin: 12px 0 26px; } dialog.foglio .grafico img { padding: 0; background: #fbfaf4; box-shadow: 2px 4px 1.5px var(--ombra); } dialog.foglio .grafico figcaption { display: none; } /* il titolo è già nel grafico */
+dialog.foglio .grafico { margin: 12px 0 26px; } dialog.foglio .grafico img { padding: 0; background: #0f1d2e; box-shadow: 2px 4px 1.5px var(--ombra); } dialog.foglio .grafico figcaption { display: none; } /* il titolo è già nel grafico */
 dialog.foglio .blocco h2 { font-size: 26px; margin: 18px 0 4px; }
 dialog::backdrop { background: rgb(6 18 28 / .72); }

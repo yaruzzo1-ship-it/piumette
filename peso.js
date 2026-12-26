@@ -61,6 +61,7 @@ function disegnaPeso() {
   const a = PESI[peso.aereo];
   risultatoPeso = h('div', {});
   $('s-peso').replaceChildren(
+    h('h2', {}, 'Carico'),
     h('span', { class: 'etichetta' }, 'Aereo'),
     h('div', { class: 'scelta aerei' }, aereiInApp().filter((reg) => PESI[reg]).map((reg) => h('button', { type: 'button', 'data-club': clubDiAereo(reg), 'aria-pressed': String(reg === peso.aereo), onclick: () => { peso.aereo = reg; peso.valori = {}; salva('peso', peso); disegnaPeso(); } }, reg))),
     a.falso ? h('p', { class: 'dati-falsi', role: 'alert' }, icona(AVVISO), 'Attenzione: dati falsi') : null,
@@ -68,6 +69,7 @@ function disegnaPeso() {
     h('div', { class: 'campi griglia' }, a.posti.map((p) => h('label', { for: 'p-' + p.id }, `${p.nome} (${p.unita})`,
       h('input', { id: 'p-' + p.id, inputmode: 'decimal', autocomplete: 'off', value: peso.valori[p.id] ?? '',
         oninput: (e) => { peso.valori[p.id] = e.target.value; salva('peso', peso); disegnaRisultatoPeso(); } })))),
+    h('h2', {}, 'Controllo'),
     risultatoPeso,
     h('button', { type: 'button', class: 'secondario', onclick: scaricaPeso }, icona(NOTA), 'Foglio del peso e bilanciamento (PDF)'));
   disegnaRisultatoPeso();
