@@ -1,6 +1,6 @@
 // Cambia il numero a ogni modifica dell'app, altrimenti il telefono tiene la versione vecchia.
-const CACHE = 'piumette-v37';
-const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'piumette-v39';
+const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'tema.css', 'cielo.js', 'teatrino.js', 'scelta-cielo.js', 'karla.woff2', 'londrina.woff2', 'londrina-nera.woff2'];
 
 self.addEventListener('install', (e) => {
   // Se manca anche un solo file su GitHub la nuova versione non parte e il telefono resta alla vecchia: lo dico all'app, con i nomi.

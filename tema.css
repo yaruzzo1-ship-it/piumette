@@ -1,0 +1,188 @@
+/* Tema «teatrino di carta»: solo fogli e ombre, nessuna sfumatura. Si aggiunge dopo lo stile dell'app. */
+@font-face { font-family: Karla; src: url(karla.woff2) format('woff2'); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: 'Londrina Solid'; src: url(londrina.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Londrina Solid'; src: url(londrina-nera.woff2) format('woff2'); font-weight: 900; font-display: swap; }
+:root {
+  --sfondo: #fbfaf4; --carta: #ece7d8; --testo: #1d3a4c; --tenue: #4b6373; --bordo: #c9d0cb; --campo: #72868f;
+  --volo: #2764a8; --piano: #a04709; --meteo: #1c7078; --peso: #2c7044; --piuma: #7549a0;
+  --rosso: #b02a20; --verde: #287344; --arancio: #a04f08; --giallo: #806000; --terra: #a4562b; --su: #fffdf6;
+  --buco: #dcecee; --ombra: rgb(16 40 54 / .42); --ombra-l: rgb(16 40 54 / .3);
+  --sipario: #c8382f; --sipario2: #972620; --giallo-pieno: #f4c542; --su-giallo: #1d3a4c;
+  --grana: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23a)'/%3E%3C/svg%3E");
+}
+/* telefono in tema scuro: fogli di carta blu */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sfondo: #223b4e; --carta: #1a2f40; --testo: #f5f0e2; --tenue: #b3c4cd; --bordo: #40596a; --campo: #8ba0ac;
+    --volo: #93c0f2; --piano: #f5a469; --meteo: #74cdd2; --peso: #84d09f; --piuma: #cbaaee;
+    --rosso: #ff9d90; --verde: #84d09f; --arancio: #f7b36c; --giallo: #f4cf5a; --terra: #e0a17c; --su: #13283a;
+    --buco: #142838; --ombra: rgb(0 8 16 / .6); --ombra-l: rgb(0 8 16 / .45);
+    --sipario: #8e2722; --sipario2: #651814; --su-giallo: #13283a;
+  }
+}
+html { background: var(--cielo); scroll-padding-top: 76px; }
+body { background: none; font-family: Karla, system-ui, sans-serif; font-weight: 500; overflow-x: clip; }
+strong, b { font-weight: 700; }
+.telefono { background: none; position: relative; z-index: 1; }
+
+/* ---- il palco, fermo dietro ai fogli */
+.scena { position: fixed; inset: 0; margin: 0 auto; max-width: 480px; overflow: hidden; background: var(--cielo); z-index: 0; }
+.palco { position: absolute; left: 0; bottom: 0; width: 375px; height: var(--alto); transform-origin: 0 100%; transform: scale(var(--k)); }
+.strato { position: absolute; left: -20px; width: 415px; will-change: transform; } .strato svg, .appeso svg { display: block; overflow: visible; filter: drop-shadow(2px 4px 1.5px var(--ombra)); }
+.appeso { position: absolute; top: 0; width: 0; transform-origin: 0 0; will-change: transform; } .appeso::before { content: ''; position: absolute; left: -.5px; top: 0; width: 1px; height: var(--lungo); background: var(--filo); opacity: .8; }
+.appeso > div { position: absolute; top: var(--lungo); transform: translateX(-50%); }
+.quinte { position: fixed; inset: 0; margin: 0 auto; max-width: 480px; z-index: 3; pointer-events: none; } .quinte svg { position: absolute; top: 0; left: 0; width: 13px; height: 100%; overflow: visible; filter: drop-shadow(0 0 2.5px var(--ombra)); } .quinte svg + svg { left: auto; right: 0; transform: scaleX(-1); }
+
+/* ---- sipario con il titolo */
+header { position: sticky; top: 0; z-index: 20; height: 50px; gap: 8px; padding: 0 10px 0 16px; background: var(--sipario); filter: drop-shadow(0 3px 1.5px var(--ombra)); }
+header::before, header::after { content: ''; position: absolute; left: 0; right: 0; top: 49px; height: 16px; background: var(--sipario2); -webkit-mask: var(--smerlo) 0 0 / 37.5px 100%; mask: var(--smerlo) 0 0 / 37.5px 100%; --smerlo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 37.5 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0h37.500q-18.750 32-37.500 0z'/%3E%3C/svg%3E"); }
+header::before { top: 52px; -webkit-mask-position-x: 18.75px; mask-position-x: 18.75px; z-index: -1; } header::after { background: var(--sipario); height: 12px; }
+header .logo { border-radius: 4px; box-shadow: 2px 3px 1px var(--ombra); rotate: -2deg; }
+header h1 { font: 900 28px/1 'Londrina Solid', Karla, sans-serif; letter-spacing: 0; color: #fffdf6; filter: drop-shadow(1.5px 2.5px .6px rgb(60 8 4 / .6)); }
+#attesa { color: #fffdf6; } header .icona-tasto { color: #fffdf6; background: none; box-shadow: none; }
+.schermo { padding: 100px 20px 262px; } body[data-scheda="volo"] .schermo { padding-top: 60px; }
+
+/* ---- fogli appesi l'uno all'altro */
+.foglio-carta { position: relative; margin-top: 36px; padding: 16px 14px 18px; background: var(--grana), var(--sfondo); box-shadow: 3px 5px 1.5px var(--ombra); rotate: -.3deg; }
+.foglio-carta:nth-child(even) { rotate: .3deg; } .foglio-carta:first-child { margin-top: 0; }
+.foglio-carta::before, .foglio-carta::after, .appesi > *::before { content: ''; position: absolute; width: 9px; height: 46px; top: -36px; left: 15%; background: var(--filo); pointer-events: none; --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='900'%3E%3Cpath d='M4 0h1v892H4z'/%3E%3Ccircle cx='4.500' cy='895' r='3.500'/%3E%3C/svg%3E"); -webkit-mask: var(--m) 0 100% no-repeat; mask: var(--m) 0 100% no-repeat; }
+.foglio-carta::after { left: auto; right: 15%; }
+.foglio-carta:first-child::before, .foglio-carta:first-child::after { height: 210px; top: -200px; }
+.appesi { position: relative; margin-top: 36px; } .appesi:first-child { margin-top: 0; } .appesi > * { position: relative; margin-top: 0; }
+.appesi > *::before { height: 210px; top: -200px; left: 50%; margin-left: -4.5px; }
+.foglio-carta > :first-child { margin-top: 0; }
+
+/* i titoli sono strisce incollate che sporgono dal foglio */
+section h2, .testa-sezione h2, .gruppo h3, .per-segreteria { display: block; width: fit-content; margin: 0 0 12px -22px; padding: 6px 16px 5px 22px; font: 400 23px/1.05 'Londrina Solid', Karla, sans-serif; background: var(--p, var(--accento)); color: var(--su); border: 0; border-radius: 1px 3px 5px 1px / 1px 6px 2px 1px; box-shadow: 2px 4px 1px var(--ombra); rotate: -.9deg; }
+.testa-sezione { gap: 10px; margin: 0 0 12px; } .testa-sezione h2 { margin-bottom: 0; } .testa-sezione .meta { background: none; }
+.tabella h3, .com-nav h3, .giorno-meteo h3 { font: 400 19px/1.1 'Londrina Solid', Karla, sans-serif; } dialog h2, .foglio-testa h2 { font: 400 25px/1.1 'Londrina Solid', Karla, sans-serif; }
+
+/* ---- biglietti di scadenza */
+.scadenze-club { gap: 14px; margin: 0; } .scadenza { position: relative; padding: 24px 10px 12px; border: 0; border-radius: 0; background: var(--volo); color: var(--su); box-shadow: 3px 5px 1.5px var(--ombra); transform-origin: 50% -80px; }
+.scadenza:nth-child(2) { background: var(--terra); } .scadenza .nome, .scadenza p { color: var(--su); font-size: 14px; }
+.scadenza::before { content: ''; position: absolute; left: 50%; top: -290px; width: 1px; height: 304px; background: var(--filo); } .scadenza::after { content: ''; position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--cielo2); box-shadow: inset 1.5px 2.5px 0 var(--ombra); }
+.scadenza .quando { width: fit-content; margin: 5px 0 7px -16px; padding: 5px 11px 4px; font: 400 25px/1.05 'Londrina Solid', Karla, sans-serif; background: var(--sfondo); color: var(--testo); box-shadow: 2px 3px 1px var(--ombra); rotate: -1.4deg; }
+.scadenza[data-colore="rosso"] .quando { background: #c8382f; color: #fffdf6; } .scadenza[data-colore="giallo"] .quando { background: var(--giallo-pieno); color: var(--su-giallo); }
+
+/* ---- tasti: foglietti appoggiati; quello scelto è di carta colorata */
+button, .link, summary.tasto { border: 0; border-radius: 3px 7px 3px 6px / 6px 3px 7px 3px; background: color-mix(in srgb, var(--accento) 13%, var(--sfondo)); box-shadow: 1.5px 2.5px 1px var(--ombra-l); }
+button:active, .link:active { translate: 1px 2px; box-shadow: 0 0 1px var(--ombra); }
+.scelta button { background: color-mix(in srgb, var(--accento) 13%, var(--sfondo)); font-weight: 700; } .scelta { gap: 8px; }
+.scelta button[data-club="Como"]:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--volo) 16%, var(--sfondo)); } .scelta button[data-club="Venegono"]:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--terra) 20%, var(--sfondo)); }
+.scelta button[aria-pressed="true"] { rotate: -1.6deg; box-shadow: 2.5px 4px 1.5px var(--ombra); font-weight: 700; }
+.grande { background: var(--accento); min-height: 56px; margin-top: 16px; font: 400 24px/1 'Londrina Solid', Karla, sans-serif; border-radius: 4px 12px 3px 9px / 9px 3px 11px 4px; box-shadow: 3px 5px 1.5px var(--ombra); }
+.conferma, .grande.conferma, .scelta button.conferma { background: var(--verde); } .elimina { background: var(--rosso); } .cestino { background: color-mix(in srgb, var(--rosso) 14%, var(--sfondo)); }
+.aggiungi { border-radius: 50%; background: var(--verde); box-shadow: 2px 4px 1px var(--ombra); }
+.link { background: var(--accento); } .link-meteo { gap: 10px; margin: 0; } .link-meteo .link { border: 0; background: var(--sfondo); color: var(--accento); }
+.secondario { background: color-mix(in srgb, var(--accento) 13%, var(--sfondo)); border: 0; color: var(--accento); } summary.tasto { border: 0; color: var(--accento); }
+.modi { margin: 0; } .modi button { min-height: 50px; background: var(--sfondo) !important; } .modi button[aria-pressed="true"] { background: var(--accento) !important; }
+.tendine { margin: 0; gap: 14px; } .tendine button { border: 0; background: var(--c); color: var(--su); font: 400 22px/1 'Londrina Solid', Karla, sans-serif; min-height: 56px; box-shadow: 3px 5px 1.5px var(--ombra); }
+button:disabled { box-shadow: none; }
+button:focus-visible, .link:focus-visible, summary:focus-visible { outline-color: var(--testo); }
+
+/* ---- campi: finestrelle tagliate nel foglio, si vede la carta sotto */
+input:not([type="checkbox"]), select, textarea { border: 0; border-radius: 2px; background: var(--buco); box-shadow: inset 2px 3px 0 var(--ombra-l), inset -1px -1px 0 var(--ombra-l); padding: 12px 10px 9px; }
+label, .etichetta { font-size: 14px; font-weight: 700; }
+
+/* ---- calendario: oggi è un foro nel foglio */
+.cal button { position: relative; background: none; box-shadow: none; border: 0; font-weight: 700; font-size: 15px; } .cal button[data-fuori] { font-weight: 500; } .cal { gap: 3px; }
+.cal button[data-oggi] { text-decoration: none; border-radius: 50%; background: var(--buco); box-shadow: inset 2.5px 3.500px 0 var(--ombra); }
+.cal button[aria-pressed="true"] { background: var(--accento); color: var(--su); border-radius: 3px; rotate: -3deg; box-shadow: 2px 4px 1px var(--ombra); }
+.cal-testa { font-size: 13px; font-weight: 700; } .punto { border-radius: 0; box-shadow: 1px 1.5px .5px var(--ombra); rotate: 6deg; } .punto.evento { background: var(--carta); border: 1px solid var(--tenue); } .legenda { font-size: 13px; }
+
+/* ---- voli: biglietti con la matrice da strappare */
+.riga.cornice { margin-top: 14px; padding: 12px 8px 12px 0; gap: 4px; border: 0; border-radius: 0; align-items: stretch; background: color-mix(in srgb, var(--bordo-riga) 11%, var(--sfondo)); box-shadow: 2px 4px 1px var(--ombra); position: relative; }
+.riga.cornice::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 56px; background: var(--bordo-riga); border-right: 2px dashed var(--sfondo); } .riga.cornice > * { position: relative; align-self: center; } .riga.cornice .spunta { margin: 0 16px 0 5px; background: var(--sfondo); box-shadow: inset 2px 3px 0 var(--ombra-l); color: color-mix(in srgb, var(--tenue) 55%, var(--sfondo)); } 
+.spunta { background: var(--buco); box-shadow: inset 2px 3px 0 var(--ombra-l); border-radius: 50%; } .riga .spunta.conferma { background: var(--verde) !important; color: var(--su) !important; box-shadow: 2px 3px 1px var(--ombra) !important; }
+.riga:not(.cornice) { border-top: 2px dashed var(--bordo); padding: 10px 0; } .testa-sezione + .riga, h2 + .riga { border-top: 0 !important; }
+.riga .titolo { font-size: 16px; font-weight: 700; } .riga .spunta + .testo { padding-left: 4px; }
+.icona-tasto.piccolo { border-radius: 3px 6px 3px 5px; } .dc[aria-pressed="true"] { background: var(--arancio); }
+.sotto, .avviso { border: 0; border-radius: 0; background: var(--giallo-pieno); color: var(--su-giallo); box-shadow: 1.5px 3px 1px var(--ombra-l); }
+.nota-box { border: 0; border-radius: 0; background: var(--carta); color: var(--testo); box-shadow: 1px 2px 1px var(--ombra-l); } .pillola { border: 0; border-radius: 0; padding: 3px 9px 2px; color: var(--su) !important; box-shadow: 1px 2px 1px var(--ombra-l); rotate: -.8deg; }
+.pillola.verde { background: var(--verde); } .pillola.arancio { background: var(--arancio); } .pillola.giallo { background: var(--giallo-pieno); color: var(--su-giallo) !important; } .pillola.rosso { background: var(--rosso); } .pillola.neutra { background: var(--tenue); }
+
+/* ---- meteo, peso, piano */
+.parte { margin: 0; padding: 0; border: 0; } .giorno-meteo { margin-top: 14px; padding: 11px 9px 12px; border: 0; border-radius: 0; background: var(--c); box-shadow: 2px 4px 1px var(--ombra); color: var(--su); }
+.giorno-meteo[data-c="giallo"] { background: var(--giallo-pieno); color: var(--su-giallo); }
+.tessere { gap: 7px; } .tessera, .tessera[data-c] { border: 0; border-radius: 0; background: var(--sfondo); box-shadow: 1.5px 2.5px 1px var(--ombra-l); padding: 8px 2px 6px; } .tessera strong { font-size: 16px; font-weight: 700; } .tessere.tre .tessera { background: color-mix(in srgb, var(--accento) 12%, var(--sfondo)); } .tessere.tre .tessera strong { font: 400 23px/1.1 'Londrina Solid', Karla, sans-serif; }
+.stazione, .tabella, .tratta, .blocco { border: 0; border-radius: 0; background: color-mix(in srgb, var(--accento) 8%, var(--sfondo)); box-shadow: 2px 3px 1px var(--ombra-l); margin-top: 14px; } .raw { font-size: 12.5px; }
+.verdetto { border: 0; border-radius: 0; background: var(--v); color: var(--su); box-shadow: 3px 5px 1.5px var(--ombra); rotate: -.7deg; margin-top: 18px; } .verdetto strong { font: 400 28px/1 'Londrina Solid', Karla, sans-serif; } .verdetto .i { width: 30px; height: 30px; }
+.gruppo { margin: 0; padding: 0; border: 0; } .riquadro { margin: 0; padding: 0; border: 0; } .riquadro.viola { --p: var(--piuma); } .messaggio { border-radius: 0; background: var(--carta); box-shadow: inset 2px 3px 0 var(--ombra-l); padding: 13px 12px 10px; } .segr { border-block: 2px dashed var(--campo); } .segr strong { font: 400 23px/1.1 'Londrina Solid', Karla, sans-serif; } .segr .minuti strong { font-size: 36px; }
+.piani-lista { margin: 0; } .piani-lista button.apri { box-shadow: none; } .timer-card { border: 0; border-radius: 0; background: color-mix(in srgb, var(--st, var(--campo)) 15%, var(--sfondo)); box-shadow: 3px 5px 1.5px var(--ombra); } .timer-volo { font: 900 88px/1 'Londrina Solid', Karla, sans-serif; } .radio-riga { border-bottom: 2px dashed var(--bordo); }
+.profilo .corpo { filter: drop-shadow(2px 3px 1px var(--ombra)); } .grafico-peso .inviluppo { stroke: none; fill: color-mix(in srgb, var(--accento) 30%, var(--sfondo)); filter: drop-shadow(2px 3px 1px var(--ombra)); } .grafico-peso .carico { stroke-width: 0; filter: drop-shadow(1px 2px .8px var(--ombra)); }
+
+/* ---- finestre */
+dialog { border: 0; border-radius: 0; padding: 18px 16px 20px; background: var(--grana), var(--sfondo); box-shadow: 5px 9px 2px rgb(0 0 0 / .45); } dialog::backdrop { background: rgb(12 32 44 / .66); }
+dialog:not(.foglio)[open] { animation: cala .5s cubic-bezier(.3, 1.5, .5, 1); } @keyframes cala { from { transform: translateY(-110%) rotate(-2deg); } }
+dialog.foglio { border: 0; border-radius: 0; box-shadow: 0 -5px 1.5px rgb(0 0 0 / .4); padding: 0 16px 28px; } .foglio-testa { background: var(--sfondo); padding: 14px 0 10px; } .grafico img, .blocco img { border: 0; border-radius: 0; padding: 6px; background: #fff; box-shadow: 2px 4px 1px var(--ombra); }
+.annulla-barra { top: 76px; z-index: 10; border: 0; border-radius: 0; background: var(--giallo-pieno); color: var(--su-giallo); box-shadow: 3px 5px 1.5px var(--ombra); margin: -30px 0 24px; padding: 8px 8px 8px 14px; } .annulla-barra button { background: #fbfaf4; color: #1d3a4c; font-weight: 700; }
+#errore { position: relative; z-index: 5; margin: 26px 20px -14px; border: 0; border-radius: 0; background: var(--sfondo); box-shadow: 3px 5px 1.5px var(--ombra); }
+
+/* ---- schede: linguette infilate dietro un listello */
+nav { z-index: 20; align-items: end; gap: 5px; height: 84px; padding: 0 15px; border: 0; background: none; pointer-events: none; filter: drop-shadow(0 -1px 1.5px var(--ombra)); }
+nav::before { content: ''; position: absolute; inset: 44px 0 0; background: var(--sipario); }
+nav button { position: relative; pointer-events: auto; height: 66px; padding: 9px 0 0; align-content: start; border: 0; border-radius: 0; clip-path: polygon(5% 0, 95% 2%, 100% 100%, 0 100%); background: var(--a); color: var(--su); font-weight: 700; } nav button[aria-current="page"] { height: 82px; padding-top: 12px; background: var(--a); animation: linguetta .45s cubic-bezier(.3, 1.8, .5, 1); } @keyframes linguetta { from { height: 66px; } }
+nav button:active { translate: none; } nav button:focus-visible { outline-offset: -5px; outline-color: var(--su); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* il testo del biglietto prende tutta la larghezza, i tasti vanno sotto */
+.riga.cornice { flex-wrap: wrap; justify-content: flex-end; row-gap: 10px; } .riga.cornice .testo { flex: 1 1 calc(100% - 84px); min-width: 0; }
+section .parte h2 { color: var(--su); }
+.campi { align-items: end; }
+.testa-stazione { align-items: flex-start; margin-bottom: 6px; }
+.gruppo .tabella h3 { margin: 0 0 8px; padding: 0; background: none; color: var(--accento); box-shadow: none; rotate: none; font-size: 19px; }
+.tratta .campi.quattro { gap: 7px; } .tratta .campi.quattro > label { font-size: 12.5px; } .tratta .campi.quattro > label:first-child { flex-grow: 1.3; } .et { gap: 3px; } .et .i { width: 12px; height: 12px; }
+summary.tasto { height: auto; min-height: 46px; padding-block: 10px; line-height: 1.25; }
+.lingua { margin-right: 4px; }
+dialog .annulla-barra { position: static; margin: 6px 0 14px; }
+.secondario.elimina { background: color-mix(in srgb, var(--rosso) 14%, var(--sfondo)); color: var(--rosso); }
+.campi .scelta button { padding-inline: 3px; font-size: 14.5px; min-width: 0; }
+.ticket > span { display: block; -webkit-line-clamp: none; } /* le frasi alla radio si leggono intere */
+.scadenza { will-change: transform; }
+
+/* ---- la scena segue l'ora (data-momento) e il tempo su Como (data-tempo), non il tema del telefono */
+:root { --g1: 0%; --g2: 0%; --g3: 0%; --g4: 0%; --g5: 0%; --g6: 0%; --grigio: #a5b1b8;
+  --cielo: color-mix(in srgb, var(--cielo-0), var(--grigio) var(--g1)); --cielo2: color-mix(in srgb, var(--cielo2-0), var(--grigio) var(--g1)); --monti: color-mix(in srgb, var(--monti-0), var(--grigio) var(--g2)); --bosco: color-mix(in srgb, var(--bosco-0), var(--grigio) var(--g3));
+  --case: color-mix(in srgb, var(--case-0), var(--grigio) var(--g4)); --como: color-mix(in srgb, var(--como-0), var(--grigio) var(--g5)); --rame: color-mix(in srgb, var(--rame-0), var(--grigio) var(--g5));
+  --lago1: color-mix(in srgb, var(--lago1-0), var(--grigio) var(--g6)); --lago2: color-mix(in srgb, var(--lago2-0), var(--grigio) var(--g6)); --lago3: color-mix(in srgb, var(--lago3-0), var(--grigio) var(--g6)); }
+:root, [data-momento="giorno"] { --cielo-0: #9fd3dc; --cielo2-0: #7fc0ce; --monti-0: #6b9fb5; --bosco-0: #3f7f74; --case-0: #cf7d56; --como-0: #fbe9d0; --finestre: #cf7d56; --rame-0: #58a088; --lago1-0: #2c86a0; --lago2-0: #1f6884; --lago3-0: #174e68; --astro: #f4c542; --nube: #fbfaf4; --nube2: #dcecee; --velina: #eef2f0; --filo: #1d3a4c; }
+[data-momento="alba"] { --cielo-0: #f6cdb8; --cielo2-0: #efb3a6; --monti-0: #a98fb0; --bosco-0: #5d7d7c; --case-0: #c9806b; --como-0: #fde3cf; --finestre: #f3b84e; --rame-0: #6aa093; --lago1-0: #7c86a8; --lago2-0: #5d6a92; --lago3-0: #454f76; --astro: #f9a04e; --nube: #fdeee4; --nube2: #f3cfc4; --velina: #f7e6de; --filo: #4a3a52; --grigio: #bfb3b8; }
+[data-momento="tramonto"] { --cielo-0: #f3a35f; --cielo2-0: #e57b52; --monti-0: #8a5f86; --bosco-0: #4b5a66; --case-0: #a8533f; --como-0: #f6cfa0; --finestre: #ffe08a; --rame-0: #5b8a80; --lago1-0: #8a5a7c; --lago2-0: #643f68; --lago3-0: #452c52; --astro: #ee4f2c; --nube: #f9cfa6; --nube2: #d98a72; --velina: #ecc9b4; --filo: #3b2340; --grigio: #a58f92; }
+[data-momento="notte"] { --cielo-0: #122a40; --cielo2-0: #183650; --monti-0: #1f4660; --bosco-0: #173c40; --case-0: #4a3340; --como-0: #8f8290; --finestre: #f7cf62; --rame-0: #3f7468; --lago1-0: #1b4d66; --lago2-0: #143d54; --lago3-0: #0e2d41; --astro: #f6eed0; --nube: #55708a; --nube2: #3d566e; --velina: #6b8292; --filo: #a9c0cc; --grigio: #2a3b48; }
+[data-tempo="coperto"], [data-tempo="pioggia"], [data-tempo="temporale"], [data-tempo="neve"] { --g1: 65%; --g2: 45%; --g3: 25%; --g4: 20%; --g5: 14%; --g6: 35%; }
+[data-tempo="temporale"] { --g1: 80%; } [data-tempo="temporale"]:not([data-momento="notte"]) { --grigio: #71808c; } [data-tempo="neve"]:not([data-momento="notte"]) { --grigio: #d3dee3; --g3: 70%; --g4: 45%; } [data-tempo="neve"][data-momento="notte"] { --grigio: #5c7488; --g3: 55%; }
+[data-tempo="foschia"] { --g1: 30%; --g2: 62%; --g3: 42%; --g4: 25%; --g5: 14%; --g6: 25%; } [data-tempo="nebbia"] { --g1: 78%; --g2: 90%; --g3: 82%; --g4: 62%; --g5: 42%; --g6: 55%; }
+:is([data-tempo="foschia"], [data-tempo="nebbia"]):not([data-momento="notte"]) { --grigio: color-mix(in srgb, var(--velina), #b9c4c6 45%); } :is([data-tempo="foschia"], [data-tempo="nebbia"])[data-momento="notte"] { --grigio: #4d6170; }
+/* i pezzi del tempo: ognuno si vede solo col suo cielo */
+.tempo { display: none; } [data-tempo="nebbia"] .nebbia, [data-tempo="foschia"] .foschia, :is([data-tempo="coperto"], [data-tempo="pioggia"], [data-tempo="temporale"], [data-tempo="neve"]) .soffitto, :is([data-tempo="pioggia"], [data-tempo="temporale"]) .pioggia, [data-tempo="neve"] .neve, [data-momento="notte"]:is([data-tempo="sereno"], [data-tempo="nuvole"], [data-tempo="foschia"]) .stelle { display: block; }
+.velina svg { filter: none; opacity: .74; } .cade { overflow: hidden; } .cade > div { will-change: transform; animation: cade 1.5s linear infinite; } .neve > div { animation-duration: 14s; } @keyframes cade { to { transform: translate(-26px, 406px); } } .cade svg { filter: none; }
+/* in volo: niente che si muove, niente da ridisegnare. Resta il conto alla rovescia. */
+.in-volo *, .in-volo *::before, .in-volo *::after { animation: none !important; transition: none !important; } .in-volo .cade { display: none; } .in-volo :is(.strato, .appeso, .cade > div) { will-change: auto; }
+[data-tempo="nebbia"] { --g5: 66%; --g4: 82%; --g6: 72%; } [data-tempo="nebbia"] .nebbia svg { opacity: .88; } [data-tempo="nebbia"] :is(.astro, .appeso) { opacity: .42; } [data-tempo="foschia"] .astro { opacity: .7; }
+:is([data-tempo="coperto"], [data-tempo="pioggia"], [data-tempo="temporale"], [data-tempo="neve"]) .scena { --nube: color-mix(in srgb, var(--nube-0), var(--grigio) var(--gn, 45%)); --nube2: color-mix(in srgb, var(--nube-0), var(--grigio) calc(var(--gn, 45%) + 28%)); }
+[data-tempo="pioggia"] { --gn: 65%; } [data-tempo="temporale"] { --gn: 72%; } [data-tempo="neve"] { --gn: 40%; }
+:root, [data-momento="giorno"] { --nube-0: #fbfaf4; } [data-momento="alba"] { --nube-0: #fdeee4; } [data-momento="tramonto"] { --nube-0: #f9cfa6; } [data-momento="notte"] { --nube-0: #55708a; }
+
+/* ---- ora e tempo dello sfondo: due cartellini nel sipario, con l'icona ritagliata a colori */
+header h1 { min-width: 0; } header .logo { width: 30px; height: 30px; }
+.scelta-cielo { display: flex; gap: 6px; flex: none; margin-right: -6px; }
+.scelta-cielo label { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; grid-auto-flow: column; align-items: center; min-width: 0; height: 34px; padding: 0 8px 0 5px; margin: 0; background: #fffdf6; color: #12293a; box-shadow: 2px 3.5px 1.5px rgb(60 8 4 / .55); rotate: -1.2deg; } .scelta-cielo label + label { rotate: 1deg; }
+.scelta-cielo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .scelta-cielo span { font: 700 13px/1 Karla, sans-serif; letter-spacing: -.01em; }
+.scelta-cielo svg .sole { fill: #f7a928; } .scelta-cielo svg .luna { fill: #8fa3dd; } .scelta-cielo svg .nube { fill: #b7d5e6; } .scelta-cielo svg .scura { fill: #8b9daa; } .scelta-cielo svg .lampo { fill: #ffd84a; }
+.scelta-cielo select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.scelta-cielo .scelto { background: #f4c542; } .scelta-cielo label:focus-within { outline: 3px solid #fffdf6; outline-offset: 2px; }
+#attesa:not(:empty) { position: absolute; top: 55px; right: 16px; z-index: 1; padding: 2px 8px; background: #fffdf6; color: #12293a; box-shadow: 1.5px 2.5px 1px var(--ombra); font: 700 13px/1.4 Karla, sans-serif; pointer-events: none; }
+@media (max-width: 374px) { header { gap: 5px !important; } header h1 { font-size: 26px !important; } .scelta-cielo { gap: 4px; } .scelta-cielo label { padding: 0 6px 0 4px; gap: 3px; } .scelta-cielo span { font-size: 12.5px; } }
+header .icona-tasto .i { width: 24px; height: 24px; stroke-width: 2.2; }
+.scelta-cielo label::after { content: ''; position: absolute; inset: -6px 0; } .scelta-cielo select { inset: -6px 0; height: calc(100% + 12px); z-index: 1; } /* si toccano su 46px anche se il cartellino è basso */
+
+/* ---- quello che sta dentro alle tendine: carta liscia, testo pieno, niente grigi */
+select option { background: #fffdf6; color: #12293a; font: 500 16px Karla, system-ui, sans-serif; }
+details[open] { --tenue: var(--testo); }
+details[open] > :not(summary) { font-size: 16px; line-height: 1.45; } details[open] > :not(summary) :is(p, .meta, .tenue, pre, code, small) { font-size: 15px; line-height: 1.45; color: var(--testo); }
+details pre, details code, details .metar { font-size: 15px !important; font-weight: 700; color: var(--testo) !important; background: var(--sfondo); }
+dialog { --tenue: color-mix(in srgb, var(--testo) 88%, var(--sfondo)); }
+dialog.foglio { background: var(--sfondo); max-height: 90dvh; padding: 0 12px 28px; } dialog.foglio .blocco { background: none; box-shadow: none; padding: 0; }
+dialog.foglio :is(.meta, .tenue, small) { font-size: 15px; line-height: 1.4; } dialog.foglio strong { font-size: 18px; }
+dialog.foglio .grafico { margin: 12px 0 26px; } dialog.foglio .grafico img { padding: 0; background: #fbfaf4; box-shadow: 2px 4px 1.5px var(--ombra); } dialog.foglio .grafico figcaption { display: none; } /* il titolo è già nel grafico */
+dialog.foglio .blocco h2 { font-size: 26px; margin: 18px 0 4px; }
+dialog::backdrop { background: rgb(6 18 28 / .72); }

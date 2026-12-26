@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14171d">
+<meta name="theme-color" content="#a82c25">
 <meta name="color-scheme" content="light dark">
 <title>Piumette</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -206,7 +206,7 @@
   .pillola.arancio { color: var(--arancio); } .pillola.giallo { color: var(--giallo); } .pillola.rosso { color: var(--rosso); } .pillola.neutra { color: var(--tenue); }
   .nota-box { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--bordo); border-radius: 8px; font-size: 13px; color: var(--tenue); }
   .nota-box .i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-  .nota-box span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .nota-box span { min-width: 0; overflow-wrap: anywhere; }
   .secondario { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; font-weight: 600; border: 2px solid var(--accento); color: var(--accento); }
   details { margin-top: 18px; }
   summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 16px; cursor: pointer; }
@@ -232,6 +232,9 @@
   .tessera[data-c="neutra"] { color: var(--accento); }
   .scelta button[data-club="Como"]:not([aria-pressed="true"]) { border-color: var(--volo); } .scelta button[data-club="Venegono"]:not([aria-pressed="true"]) { border-color: var(--terra); }
 </style>
+<link rel="preload" href="karla.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="londrina-nera.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -361,6 +364,9 @@
   </form>
 </dialog>
 
+<script src="cielo.js"></script>
+<script src="teatrino.js"></script>
+<script src="scelta-cielo.js"></script>
 <script src="logic.js"></script>
 <script src="api.js"></script>
 <script src="volo.js"></script>
