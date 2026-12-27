@@ -24,8 +24,9 @@
     <li>Metti la luminosità fissa a metà, non automatica. Spegni il risparmio energetico e attiva Non disturbare.</li>
     <li>Avvia una prova e lascia il telefono sul tavolo senza toccarlo.</li>
   </ol>
-  <p>A ogni 1% di batteria la pagina cambia variante da sola. Un giro completo consuma circa 7%: metti in conto un'ora. Per un risultato sicuro servono due giri per app; i risultati si sommano, puoi farli in giorni diversi con la stessa luminosità. L'app gira con dati finti.</p>
+  <p>A ogni 1% di batteria la pagina cambia variante da sola. Un giro completo consuma circa 7%: metti in conto mezz'ora o un'ora. Per un risultato sicuro servono due giri per app; i risultati si sommano, puoi farli in giorni diversi con la stessa luminosità. L'app gira con dati finti. Allorino si prova con il timer acceso.</p>
   <p id="avviso" role="alert"></p>
+  <button class="avvia" data-app="allorino">Avvia Allorino</button>
   <button class="avvia" data-app="piumette">Avvia Piumette</button>
   <button class="avvia" data-app="specolina">Avvia Specolina</button>
   <div id="risultati"></div>
@@ -36,11 +37,12 @@
 const $ = (id) => document.getElementById(id), CHIAVE = 'prova-batteria';
 const APP = { // andata e ritorno: ogni variante capita sia presto sia tardi
   piumette: { url: './?demo', giro: ['com\'è', 'a 30', 'ferma', 'ferma', 'a 30', 'com\'è'] },
+  allorino: { url: '../allorino/', giro: ['com\'è', 'a 4', 'ferma', 'ferma', 'a 4', 'com\'è'] },
   specolina: { url: '../specolina/?demo', giro: ['com\'è', 'a 30', 'ferma', 'ferma', 'a 30', 'com\'è'] },
 };
 const leggi = () => { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } };
 const cornice = document.querySelector('iframe');
-let batteria, app = null, versione = '', variante = '', da = null, livello = 0, disegni = 0, sveglio = null;
+let batteria, app = null, versione = '', variante = '', da = null, livello = 0, disegni = 0, conta = 0, sveglio = null;
 
 // ---- le varianti, applicate da fuori: i file delle app non cambiano
 function prepara() {
@@ -84,6 +86,24 @@ async function aggiornata() { // la versione, oppure '' se il telefono non l'ha 
   } catch { return ''; }
 }
 
+// ---- Allorino: il suo ?demo usa la memoria dell'app vera e può svuotarne la coda. Qui la pagina si apre con una memoria finta, messa prima di ogni suo script.
+function passo() { // la scena chiede se disegnare, 12 volte al secondo
+  if (document.hidden || variante === 'ferma' || (variante === 'a 4' && ++conta % 3)) return false;
+  disegni++; return true;
+}
+async function pagina(url) {
+  const base = new URL(url, location).href, testo = await (await fetch(base, { cache: 'no-store' })).text();
+  if (!testo.includes('<head>')) throw new Error('pagina non trovata');
+  const prima = () => {
+    const dati = { config: { url: 'demo', chiave: 'x' }, scheda: 'timer', timer: { corso: '00000000-0000-4000-8000-000000000001', modalita: 'libero', inizio: Date.now(), pause: [] } };
+    const memoria = new Map(Object.entries(dati).map(([k, v]) => ['allorino.' + k, JSON.stringify(v)]));
+    Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => { memoria.set(k, String(v)); }, removeItem: (k) => { memoria.delete(k); } } });
+    Object.defineProperty(document, 'hidden', { get: () => !parent.passo() });
+    const vero = Math.random; Math.random = () => 0; addEventListener('load', () => { Math.random = vero; }); // sempre lo stesso luogo
+  };
+  return testo.replace('<head>', () => `<head><base href="${base}"><script>(${prima})()<\/script>`);
+}
+
 // ---- la misura: quanto dura un 1% intero
 const fatti = () => (leggi()[app] || []).filter((x) => x.ver === versione); // versioni diverse non si mescolano
 function riparti() { da = batteria.charging || document.hidden ? null : Date.now(); disegni = 0; }
@@ -119,7 +139,7 @@ function mostra() {
     riga('th', ['Variante', 'Minuti per 1%', 'Rispetto a com\'è']);
     for (const v of new Set(APP[nome].giro)) {
       const l = di(v), sec = l.map((x) => x.sec); if (!l.length) continue;
-      const hz = nome === 'piumette' ? ` (${l.map((x) => x.hz).join(', ')} disegni/s)` : '';
+      const hz = nome !== 'specolina' ? ` (${l.map((x) => x.hz).join(', ')} disegni/s)` : '';
       riga('td', [v + hz, sec.map((s) => (s / 60).toFixed(1).replace('.', ',')).join(' · ') + ` = ${(3600 / media(sec)).toFixed(1).replace('.', ',')}% l'ora`, v === 'com\'è' ? '' : giudizio(di('com\'è').map((x) => x.sec), sec)]);
     }
     $('risultati').append(h, t);
@@ -138,9 +158,10 @@ document.querySelectorAll('.avvia').forEach((b) => { b.onclick = async () => {
     if (app !== mia) return;
     try { versione = pronta; livello = Math.round(batteria.level * 100); prepara(); scrivi(); } catch { finisci(); $('avviso').textContent = `Non riesco ad aprire ${mia}: la pagina va caricata nel repository piumette.`; }
   };
-  cornice.src = APP[app].url;
+  if (app !== 'allorino') { cornice.src = APP[app].url; return; }
+  try { const testo = await pagina(APP[app].url); if (app === mia) cornice.srcdoc = testo; } catch { finisci(); $('avviso').textContent = 'Non riesco ad aprire allorino: controlla la rete.'; }
 }; });
-function finisci() { app = null; versione = ''; da = null; cornice.onload = null; cornice.src = 'about:blank'; sveglio?.release(); $('corsa').hidden = true; $('inizio').hidden = false; mostra(); }
+function finisci() { app = null; versione = ''; da = null; cornice.onload = null; cornice.removeAttribute('srcdoc'); cornice.src = 'about:blank'; sveglio?.release(); $('corsa').hidden = true; $('inizio').hidden = false; mostra(); }
 $('ferma').onclick = finisci;
 $('cancella').onclick = () => { if (confirm('Cancello tutti i risultati?')) { localStorage.removeItem(CHIAVE); mostra(); } };
 document.addEventListener('visibilitychange', () => { if (!app) return; annulla(); if (!document.hidden) tieni(); });
