@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova batteria</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: #e8e8e8; font: 16px/1.45 system-ui, sans-serif; }
+  #inizio { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 24px; margin: 0 0 8px; } h2 { font-size: 18px; margin: 24px 0 6px; }
+  button { min-height: 48px; padding: 0 18px; border: 1px solid #777; border-radius: 10px; background: #1c1c1c; color: inherit; font: inherit; }
+  .avvia { display: block; width: 100%; margin-top: 10px; background: #14532d; border-color: #2f8f57; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; } th, td { padding: 6px 4px; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+  #avviso { color: #ffb4a8; }
+  #corsa { position: fixed; inset: 0; display: flex; flex-direction: column; } #corsa[hidden] { display: none; }
+  iframe { flex: 1; width: 100%; border: 0; }
+  #barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px)); font-size: 14px; }
+</style>
+<main id="inizio">
+  <h1>Prova batteria</h1>
+  <ol>
+    <li>Stacca il caricatore, con la batteria tra 30% e 90%.</li>
+    <li>Metti la luminosità fissa a metà, non automatica. Spegni il risparmio energetico e attiva Non disturbare.</li>
+    <li>Avvia una prova e lascia il telefono sul tavolo senza toccarlo.</li>
+  </ol>
+  <p>A ogni 1% di batteria la pagina cambia variante da sola. Un giro completo consuma circa 7%: metti in conto un'ora. Per un risultato sicuro servono due giri per app; i risultati si sommano, puoi farli in giorni diversi con la stessa luminosità. L'app gira con dati finti.</p>
+  <p id="avviso" role="alert"></p>
+  <button class="avvia" data-app="piumette">Avvia Piumette</button>
+  <button class="avvia" data-app="specolina">Avvia Specolina</button>
+  <div id="risultati"></div>
+  <button id="cancella">Cancella i risultati</button>
+</main>
+<div id="corsa" hidden><iframe title="App in prova"></iframe><div id="barra"><span id="stato" role="status"></span><button id="ferma">Ferma</button></div></div>
+<script>
+const $ = (id) => document.getElementById(id), CHIAVE = 'prova-batteria';
+const APP = { // andata e ritorno: ogni variante capita sia presto sia tardi
+  piumette: { url: './?demo', giro: ['com\'è', 'a 30', 'ferma', 'ferma', 'a 30', 'com\'è'] },
+  specolina: { url: '../specolina/?demo', giro: ['com\'è', 'a 30', 'ferma', 'ferma', 'a 30', 'com\'è'] },
+};
+const leggi = () => { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } };
+const cornice = document.querySelector('iframe');
+let batteria, app = null, versione = '', variante = '', da = null, livello = 0, disegni = 0, sveglio = null;
+
+// ---- le varianti, applicate da fuori: i file delle app non cambiano
+function prepara() {
+  const w = cornice.contentWindow, vera = w.requestAnimationFrame.bind(w);
+  const disegna = (f, t) => { disegni++; f(t); };
+  // «a 30» e «ferma» mettono i disegni in fila. Un solo battito, 30 volte al secondo, li fa partire insieme alle animazioni CSS, che sono in pausa e avanzano a mano
+  let fila = [], mosse = [], prima = 0, giri = 0;
+  w.requestAnimationFrame = (f) => (variante === 'com\'è' ? vera((t) => disegna(f, t)) : void fila.push(f));
+  const svuota = (t) => { const ora = fila; fila = []; ora.forEach((f) => disegna(f, t)); };
+  (function battito() {
+    if (variante !== 'a 30') { giri = 0; prima = 0; if (variante === 'com\'è' && fila.length) vera(svuota); return void w.setTimeout(battito, 500); }
+    w.setTimeout(() => vera((t) => {
+      if (variante === 'a 30') {
+        if (giri++ % 30 === 0) mosse = w.document.getAnimations().filter((a) => a instanceof w.CSSAnimation);
+        if (prima) for (const a of mosse) a.currentTime += t - prima;
+        prima = t; svuota(t);
+      }
+      battito();
+    }), 25);
+  })();
+  const stile = w.document.createElement('style'); stile.id = 'prova-ferma'; stile.media = 'not all';
+  stile.textContent = '*, *::before, *::after { animation-play-state: paused !important; }';
+  w.document.head.append(stile);
+  if (w.CIELO_SCELTO) { Object.assign(w.CIELO_SCELTO, { momento: 'giorno', tempo: 'sereno' }); w.dispatchEvent(new Event('cielo')); } // stesso cielo per tutta la prova
+  if (w.cadente) { const stella = w.cadente; w.cadente = () => { if (variante !== 'ferma') stella(); }; }
+  metti();
+}
+function metti() {
+  const giro = APP[app].giro; variante = giro[fatti().length % giro.length];
+  const stile = cornice.contentDocument.getElementById('prova-ferma'); if (stile) stile.media = variante === 'com\'è' ? 'not all' : 'all';
+}
+
+// ---- si misura solo l'ultima versione pubblicata: il telefono può averne in memoria una vecchia
+async function aggiornata() { // la versione, oppure '' se il telefono non l'ha ancora
+  try {
+    const sw = await (await fetch(new URL('sw.js', new URL(APP[app].url, location)), { cache: 'no-store' })).text(), online = sw.match(/const CACHE = '([^']+)'/)[1];
+    const qui = (await caches.keys()).filter((n) => n.startsWith(online.replace(/v\d+$/, '')));
+    const copia = await navigator.serviceWorker.getRegistration(APP[app].url);
+    if (!copia || qui.every((n) => n === online)) return online; // senza copia in memoria l'app arriva dalla rete, già nuova
+    copia.update().catch(() => {}); return '';
+  } catch { return ''; }
+}
+
+// ---- la misura: quanto dura un 1% intero
+const fatti = () => (leggi()[app] || []).filter((x) => x.ver === versione); // versioni diverse non si mescolano
+function riparti() { da = batteria.charging || document.hidden ? null : Date.now(); disegni = 0; }
+function scatto() { // la batteria ha cambiato percentuale
+  if (!app || !versione) return;
+  const ora = Math.round(batteria.level * 100), sceso = livello - ora, sec = da && (Date.now() - da) / 1000; livello = ora;
+  if (da && sceso === 1 && !batteria.charging) {
+    const tutto = leggi(); (tutto[app] ||= []).push({ ver: versione, v: variante, sec: Math.round(sec), hz: Math.round(disegni / sec), a: ora });
+    localStorage.setItem(CHIAVE, JSON.stringify(tutto));
+  }
+  metti(); riparti(); scrivi();
+}
+function annulla() { da = null; if (app && versione) scrivi(); } // tratto rovinato: si rifà dal prossimo scatto
+function scrivi() {
+  const n = fatti().length, giro = APP[app].giro.length;
+  $('stato').textContent = batteria.charging ? 'In carica: stacca il cavo' : `${versione.split('-')[1]} · ${livello}% · ${da ? `misuro «${variante}»` : 'aspetto il prossimo 1%'} · ${n} fatti (giro da ${giro})`;
+}
+
+// ---- i risultati
+const media = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+function giudizio(base, altra) { // secondi per 1%
+  if (base.length < 2 || altra.length < 2) return 'servono almeno 2 misure per variante';
+  if (Math.min(...altra) <= Math.max(...base) && Math.min(...base) <= Math.max(...altra)) return 'differenza non misurabile: le misure si sovrappongono';
+  const p = Math.round((1 - media(base) / media(altra)) * 100), esito = p > 0 ? `consuma il ${p}% in meno` : `consuma il ${-p}% in più`;
+  return Math.min(base.length, altra.length) < 4 ? `prima indicazione: ${esito}. Fai un altro giro per conferma` : esito; // con 2 misure contro 2 si separano per caso una volta su 3
+}
+function mostra() {
+  const tutto = leggi(); $('risultati').replaceChildren(); $('cancella').hidden = !Object.keys(tutto).length;
+  for (const nome in tutto) {
+    const h = document.createElement('h2'), t = document.createElement('table'), ver = tutto[nome].at(-1).ver, di = (v) => tutto[nome].filter((x) => x.ver === ver && x.v === v);
+    h.textContent = `${nome[0].toUpperCase() + nome.slice(1)} ${ver.split('-')[1]}`;
+    const riga = (tipo, celle) => { const r = t.insertRow(); celle.forEach((c) => { const e = document.createElement(tipo); e.textContent = c; r.append(e); }); };
+    riga('th', ['Variante', 'Minuti per 1%', 'Rispetto a com\'è']);
+    for (const v of new Set(APP[nome].giro)) {
+      const l = di(v), sec = l.map((x) => x.sec); if (!l.length) continue;
+      const hz = nome === 'piumette' ? ` (${l.map((x) => x.hz).join(', ')} disegni/s)` : '';
+      riga('td', [v + hz, sec.map((s) => (s / 60).toFixed(1).replace('.', ',')).join(' · ') + ` = ${(3600 / media(sec)).toFixed(1).replace('.', ',')}% l'ora`, v === 'com\'è' ? '' : giudizio(di('com\'è').map((x) => x.sec), sec)]);
+    }
+    $('risultati').append(h, t);
+  }
+}
+
+// ---- comandi
+const tieni = async () => { try { sveglio = await navigator.wakeLock.request('screen'); } catch { annulla(); $('stato').textContent = 'Lo schermo può spegnersi: controlla il risparmio energetico'; } };
+document.querySelectorAll('.avvia').forEach((b) => { b.onclick = async () => {
+  const mia = app = b.dataset.app; versione = ''; da = null;
+  $('inizio').hidden = true; $('corsa').hidden = false; $('stato').textContent = 'Controllo la versione dell\'app…'; tieni();
+  let pronta; // l'app si apre solo dopo: aperta, terrebbe viva la versione vecchia
+  while (app === mia && !(pronta = await aggiornata())) { $('stato').textContent = 'Il telefono scarica la versione nuova dell\'app. Serve la rete…'; await new Promise((r) => setTimeout(r, 3000)); }
+  if (app !== mia) return;
+  cornice.onload = () => {
+    if (app !== mia) return;
+    try { versione = pronta; livello = Math.round(batteria.level * 100); prepara(); scrivi(); } catch { finisci(); $('avviso').textContent = `Non riesco ad aprire ${mia}: la pagina va caricata nel repository piumette.`; }
+  };
+  cornice.src = APP[app].url;
+}; });
+function finisci() { app = null; versione = ''; da = null; cornice.onload = null; cornice.src = 'about:blank'; sveglio?.release(); $('corsa').hidden = true; $('inizio').hidden = false; mostra(); }
+$('ferma').onclick = finisci;
+$('cancella').onclick = () => { if (confirm('Cancello tutti i risultati?')) { localStorage.removeItem(CHIAVE); mostra(); } };
+document.addEventListener('visibilitychange', () => { if (!app) return; annulla(); if (!document.hidden) tieni(); });
+
+(async () => {
+  mostra();
+  if (!navigator.getBattery) { $('avviso').textContent = 'Questo browser non fa leggere la batteria: apri la pagina con Chrome su Android.'; document.querySelectorAll('.avvia').forEach((b) => { b.disabled = true; }); return; }
+  batteria = await navigator.getBattery();
+  batteria.addEventListener('levelchange', scatto); batteria.addEventListener('chargingchange', annulla);
+})();
+if (/[?&]controllo/.test(location.search)) { // controllo del giudizio, si legge in console
+  console.assert(giudizio([400, 410], [500, 510]).startsWith('prima indicazione: consuma il 20% in meno')); console.assert(giudizio([400, 410, 400, 410], [500, 510, 500, 510]) === 'consuma il 20% in meno'); console.assert(giudizio([400, 520], [500, 510]).startsWith('differenza non')); console.assert(giudizio([400], [500, 510]).startsWith('servono'));
+}
+</script>
+</html>
