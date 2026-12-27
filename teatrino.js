@@ -1,4 +1,4 @@
-// Il teatrino di carta dietro l'app: scena di Como, cose appese che oscillano, e i blocchi di ogni scheda raccolti in fogli.
+// Il teatrino di carta dietro l'app: scena di Como, cose appese che oscillano, una scenetta sul lago e un uccellino per ogni scheda, e i blocchi di ogni scheda raccolti in fogli.
 // Non sa niente dei dati: guarda solo la pagina che l'app disegna.
 {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +27,7 @@
   const STRATI = [ // profondità, distanza dal fondo, altezza, disegno
     [3, 0, 560, f('cielo2', 'M0 46C40 20 70 52 112 34s70-34 118-12 66 22 108 0 52-12 77 4v560H0z')],
     [2, 230, 330, stelle, 0, 'stelle'],
-    [5, 226, 110, '<circle style="fill:var(--astro)" r="33"/>', 0, 'astro'],
+    [5, 226, 110, '<path style="stroke:var(--filo);opacity:.65"/><circle style="fill:var(--astro)" r="33"/>', 0, 'astro'],
     [7, 120, 230, f('monti', 'M0 120l34-26 28 10 40-38 26 20 30-16 36 34 40-20 34 16 50-52 36 18 34-26 27 10v182H0z')],
     [11, 110, 220, f('bosco', 'M0 128l22-22 26-8 24 18 30 22 40 14 60 8 46-18 34-40 30-44 26-26 24-6 26 12 27 26v160H0zM36 100V72h4v-5h3v5h4v-5h3v5h4v28zM337 30V10h-2V6h3l4-6 4 6h3v4h-2v20z') + '<path d="M262 142L330 46" stroke="#a9cfae" stroke-width="3" stroke-dasharray="7 3" fill="none"/><path fill="#f4c542" d="M290 94l9 6-6 9-9-6z"/>'],
     [9, 0, 560, soffitto, 0, 'soffitto'], [13, 150, 90, velina(3), 5, 'velina nebbia'],
@@ -49,21 +49,69 @@
   const bilancia = s(120, 72, '120 72', P('#3f8f5c', 'M58 0h4v8h48v5H10V8h48z') + P('#1d3a4c', 'M15 13h1l14 32h-2L16 18 4 45H2zM104 13h1l13 32h-2l-12-27-12 27h-2z') + P('#f4c542', 'M0 45h32c-2 14-30 14-32 0zM88 45h32c-2 14-30 14-32 0z'));
   const valigia = s(58, 46, '58 46', P('#1d3a4c', 'M18 0h22v12h-5V5H23v7h-5z') + P('#b9683a', 'M0 10h58v36H0z') + P('#f4c542', 'M10 10h6v36h-6zM42 10h6v36h-6z'));
   const blu = ['#2f6fb4', '#9fd3dc'], oro = ['#f4c542', '#b9683a'], rosa = ['#e58aa0', '#fbfaf4'], viola = ['#8f64b8', '#e7d9f5'], panna = ['#fbfaf4', '#7fc0ce'];
+  // ---- gli uccellini: corpo e ali sono fogli separati, così l'ala sbatte sul corpo
+  const su = (x, y, html, classe = '') => `<div class="pezzo ${classe}" style="left:${x}px;top:${y}px">${html}</div>`;
+  const SPECIE = { // corpo, pancia, ala, ala dietro, becco, disegno in più
+    gabbiano: ['#fbfaf4', '#cfdde0', '#8fa9b8', '#6c8898', '#f0932b', P('#1d3a4c', 'M1 20l9-2 1 6-9 1z')],
+    rondine: ['#3a78b5', '#fbfaf4', '#1f4a70', '#163650', '#f4c542', P('#c8382f', 'M48 19l6-3-1 6-6 4z') + P('#3a78b5', 'M10 19L-9 13l12 7-12 9 15-3z')],
+    piccione: ['#7f93ad', '#a9b8ca', '#5f7390', '#4b5d78', '#f4c542', P('#3f8f5c', 'M39 14c4 3 8 5 13 5l-3 6c-5 0-9-2-12-5z')],
+    pettirosso: ['#8a5a3c', '#fbeed6', '#6b4129', '#54321f', '#1d3a4c', P('#e0622c', 'M53 12c4 7-1 17-10 20-3-5-4-9-3-15 4-1 8-3 9-7z')],
+    martino: ['#1f7fb8', '#ee8a2f', '#175f8f', '#114a70', '#1d3a4c', P('#1d3a4c', 'M54 12l17 3-17 3z') + P('#fbfaf4', 'M42 17l8 1-6 5z')],
+  };
+  const corpo = ([c, pancia, , , becco, extra], w, zampe) => s(w, w * 40 / 62, '62 40', (zampe ? P('#c4501c', 'M27 30h2v10h-2zM34 30h2v10h-2z') : '') + P(becco, 'M53 11l9 4-9 4z') + P(c, 'M0 19l13-2C20 10 31 13 39 11 41 5 54 4 56 13c1 12-9 21-22 21-9 0-16-4-21-10L1 26z') + P(pancia, 'M52 20C49 29 42 34 34 34c-8 0-14-3-19-8 14 3 27 1 37-6z') + extra + '<circle cx="49" cy="12.500" r="1.700" fill="#1d3a4c"/><circle cx="49.600" cy="12" r=".6" fill="#fff"/>');
+  const ala = (c, w) => s(w * .5, w * .55, '31 34', P(c, 'M4 34C-3 20 0 8 10 0c1 5 3 6 6 7 1 5 3 6 6 7 0 5 2 6 5 8 0 6-4 11-9 12z'));
+  const vola = (specie, w, extra = '') => { const c = SPECIE[specie]; return `<div class="uccello" style="width:${w}px;height:${w * .65}px">${su(w * .36, -w * .28, ala(c[3], w), 'ala')}${extra}${su(0, 0, corpo(c, w))}${su(w * .24, -w * .22, ala(c[2], w), 'ala')}</div>`; };
+  const fermo = (specie, w) => { const c = SPECIE[specie]; return `<div class="uccello" style="width:${w}px;height:${w * .65}px">${su(0, 0, corpo(c, w, 1))}${su(w * .13, w * .26, s(w * .5, w * .24, '31 15', P(c[2], 'M31 2C27 13 16 16 0 11l7-3-5-2 8-2-3-3c8 1 15-3 24 1z')))}</div>`; };
+  const lettera = (w) => su(w * .82, w * .2, s(w * .36, w * .25, '26 18', P('#fbfaf4', 'M0 0h26v18H0z') + P('#dcd6c2', 'M0 0h26L13 11z') + '<circle cx="13" cy="10" r="3" fill="#c8382f"/>'));
+
+  // ---- le scenette sul lago: una per scheda, in Meteo una per ogni tempo. Spuntano dalle onde.
+  const legno = '#8a4f2d', scuro = '#1d3a4c';
+  const vela = (w, a, b) => su(0, 0, s(w, w * 1.15, '64 74', P(scuro, 'M30 0h3v60h-3z') + P(a, 'M28 5v47H4z') + P(b, 'M35 12c10 12 17 26 19 40H35z'))) + su(0, w * .86, s(w, w * .29, '64 18', P('#b0332a', 'M0 0h64L53 18H10z') + P('#fbfaf4', 'M0 0h64l-2.500 4H2.500z')));
+  const lucia = (w, carico) => su(0, 0, s(w, w * .5, '120 60', `<path d="M24 46C24 2 58 2 58 46M44 46C44-3 80-3 80 46M66 46C66 2 98 2 98 46" fill="none" stroke="#e8b04a" stroke-width="3.500"/>`)) + carico + su(0, w * .29, s(w, w * .24, '120 29', P(legno, 'M0 0c12 6 30 8 60 8s48-2 60-8c-4 16-16 29-30 29H30C16 29 4 16 0 0z') + P('#c98a52', 'M0 0c12 6 30 8 60 8s48-2 60-8l-2 6c-14 5-32 7-58 7S16 11 2 6z')));
+  const boa = (c) => s(26, 34, '26 34', P(c, 'M10 0h6v6h3l6 28H1L7 6h3z') + P('#fbfaf4', 'M5.200 14h15.600l1.700 8h-19z'));
+  const pontile = (w) => s(w, 26, `${w} 26`, P(legno, `M8 4h6v22H8zM${w - 16} 4h6v22h-6z`) + P('#c98a52', `M0 0h${w}v6H0z`));
+  const manica = s(8, 100, '8 100', P(scuro, 'M2 0h4v100H2z')) + su(6, 3, s(56, 20, '56 20', P('#ee7a22', 'M0 0l14 1.500v17L0 20zM28 3l14 1.500v11L28 17z') + P('#fbfaf4', 'M14 1.500L28 3v14l-14 1.500zM42 4.500L56 6v8l-14 1.500z')), 'sventola');
+  const barchetta = (w) => su(w * .24, 0, s(w * .52, w * .3, '44 25', P('#dcd6c2', 'M22 0l22 25H0z') + P('#fbfaf4', 'M22 0v25H0z'))) + su(0, w * .27, s(w, w * .29, '84 24', P('#fbfaf4', 'M0 0h84L67 24H17z') + P('#7fc0ce', 'M8 0h20l-5 10-10 2zM54 24l6-10 13 2-6 8z') + '<path d="M22 17l14-9 12 7 18-10" fill="none" stroke="#c8382f" stroke-width="2.600" stroke-dasharray="5 3"/>'));
+  const bandiera = (c) => s(30, 58, '30 58', P(scuro, 'M5 0h3v34H5z') + P(c, 'M8 1l20 7-20 8z') + P('#f4c542', 'M2 32h9l4 26H-2z'));
+  const anatra = (w, testa = '#2f7d57', c = '#b9875a', petto = '#7a4a2c') => s(w, w * .7, '50 35', P('#f0a52c', 'M44 8l6 3-6 3z') + P(testa, 'M31 20c0-6-1-8-1-12 0-10 15-10 15 0 0 6-4 7-3 14z') + P('#fbfaf4', 'M30.500 17h11l.5 3H31z') + P(c, 'M0 17c5 2 8 3 13 2 6-3 12-2 17 0h12c3 9-3 16-12 16H12C5 35 1 27 0 17z') + P(petto, 'M9 23c8-4 16-4 22 0-4 7-15 9-22 0z') + '<circle cx="39" cy="7.500" r="1.400" fill="#1d3a4c"/>');
+  const cigno = (w) => su(0, 0, s(w, w * .95, '64 61', P('#f0932b', 'M55 9l8 5-8 2z') + P(scuro, 'M52 7l5 2v5l-4-1z') + P('#fffdf6', 'M36 45c10-8-2-20 1-33C39 1 54 0 56 10l-3 4c-3-4-8-4-9 1-1 9 9 17 5 31z') + P('#fffdf6', 'M0 36c4 1 7 0 10-3 10-6 38-3 40 8-1 12-9 20-20 20H17C7 61 1 49 0 36z') + '<circle cx="51" cy="8.500" r="1.300" fill="#1d3a4c"/>')) + su(w * .06, w * .42, s(w * .6, w * .36, '38 23', P('#cfdde0', 'M0 2c6 3 10-2 17-2 9 0 17 5 21 12-8 2-9 5-15 5-2 3-5 4-9 3C6 19 1 12 0 2z')));
+  const canne = s(54, 82, '54 82', P('#3f8f5c', 'M10 82C10 50 6 30 0 16c10 14 15 36 15 66zM26 82c0-30 4-50 14-66-6 20-9 40-9 66zM38 82c0-20 5-34 16-46-8 16-11 30-11 46z') + P('#5f7a3a', 'M18 82V8h2v74zM33 82V24h2v58z') + P(legno, 'M16 10a3 3 0 016 0v18a3 3 0 01-6 0zM31 26a3 3 0 016 0v16a3 3 0 01-6 0z'));
+  const ombrello = (a, b, veste) => su(6, 18, s(22, 44, '22 44', P('#f0c9a4', 'M11 0a6 6 0 010 12 6 6 0 010-12z') + P(veste, 'M6 12h10l5 32H1z'))) + su(0, 0, s(36, 22, '36 22', P(a, 'M0 19C1-5 35-5 36 19l-6-3-6 3-6-3-6 3-6-3z') + P(b, 'M12 19C12 8 15 2 18 1c3 1 6 7 6 18l-6-3z')));
+  const pupazzo = s(44, 70, '44 70', '<circle cx="22" cy="50" r="19" fill="#fbfaf4"/><circle cx="22" cy="24" r="12.500" fill="#fffdf6"/>' + P('#c8382f', 'M10 32c8 5 16 5 24 0l1 6c-3 2-6 3-9 3l2 13-7 1-1-14c-4 0-8-1-11-3z') + P(scuro, 'M12 14h20v-3h-4V0H16v11h-4zM17 20h3v3h-3zM25 20h3v3h-3z') + P('#ee7a22', 'M22 25l12 3-12 2z'));
+  const abete = (w) => s(w, w * 1.5, '48 72', P(legno, 'M21 58h6v14h-6z') + P('#2c6b58', 'M24 0l14 22h-7l11 18h-8l14 20H0l14-20H6l11-18h-7z') + P('#fbfaf4', 'M24 0l9 14-5 3-4-3-5 4-4-4zM17 22h14l5 8-6 3-6-4-6 5-6-4zM14 40h20l6 9-8 3-7-4-8 5-9-4z'));
+  const galletto = su(0, 44, s(50, 66, '50 66', P(scuro, 'M23.500 0h3v66h-3zM8 20h34v2.500H8z') + '<circle cx="8" cy="21" r="3.500" fill="#f4c542"/><circle cx="42" cy="21" r="3.500" fill="#f4c542"/>')) + su(0, 0, s(50, 48, '50 48', P(scuro, 'M2 42h38v-4l10 5.500-10 5.500v-4H2l-4 5v-12z') + P('#c8382f', 'M17 40C8 36 5 26 8 20 2 20 0 12 3 4c8 1 13 8 15 15 6 3 11-1 12-9l12 2c1 14-4 25-14 28z') + P('#f4c542', 'M3 4c8 1 13 8 15 15-3 1-7 0-10 1C2 20 0 12 3 4zM42 11l7 3-7 3z') + P('#972620', 'M29 11c-1-6 2-6 3-3 1-5 5-5 5 0 3-3 6 0 5 4z') + '<circle cx="37.500" cy="13" r="1.400" fill="#fffdf6"/>'), 'gira');
+  const lanterna = su(30, 11, s(20, 28, '20 28', P(scuro, 'M9 0h2v5h5v4H4V5h5zM4 24h12v4H4z') + P('#ffd84a', 'M5 9h10v15H5z') + P('#fff3b8', 'M8 12h4v9H8z')));
+  const bagagli = su(33, 4, s(24, 20, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#2f6fb4', 'M0 10h58v36H0z') + P('#f4c542', 'M10 10h6v36h-6zM42 10h6v36h-6z'))) + su(56, -2, s(30, 26, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#b9683a', 'M0 10h58v36H0z') + P('#f4c542', 'M10 10h6v36h-6zM42 10h6v36h-6z'))) + su(37, -8, s(18, 13, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#c8382f', 'M0 10h58v36H0z')));
+  const LAGO = { // x, altezza sul fondo del punto più basso, piano (0 davanti a Como, 1 e 2 tra le onde), larghezza, altezza, disegno
+    volo: () => [[264, 96, 0, 84, 118, su(28, 0, manica) + su(0, 92, pontile(84))], [222, 84, 1, 26, 34, boa('#c8382f')], [112, 88, 1, 58, 67, vela(58, '#f4c542', '#2f6fb4')]],
+    meteo: () => [[304, 96, 0, 50, 110, galletto], ...({
+      pioggia: [[36, 106, 0, 36, 62, ombrello('#f4c542', '#e0822c', '#2f6fb4')], [150, 106, 0, 36, 62, ombrello('#c8382f', '#e58aa0', scuro)], [196, 106, 0, 36, 62, ombrello('#8f64b8', '#e7d9f5', '#2c7044')]],
+      neve: [[22, 96, 0, 48, 72, abete(48)], [186, 104, 0, 44, 70, pupazzo], [236, 96, 0, 36, 54, abete(36)]],
+      foschia: [[166, 82, 1, 116, 62, lucia(116, lanterna)]],
+    }[{ temporale: 'pioggia', nebbia: 'foschia' }[tempo] || tempo] || [[30, 86, 1, 56, 65, vela(56, '#c8382f', '#f4c542')], [196, 88, 1, 46, 53, vela(46, '#3f8f5c', '#fbfaf4')]])],
+    piano: () => [[29, 104, 1, 296, 34, `<svg width="296" height="34">${['stroke="#54402a" stroke-width="1.600"', 'stroke="#fffdf6" stroke-width="4.500" stroke-dasharray="9 7"'].map((x) => `<path d="M0 3Q148 58 296 3" fill="none" ${x}/>`).join('')}</svg>`, 'rotta'], [22, 82, 1, 30, 58, bandiera('#3f8f5c')], [318, 82, 1, 30, 58, bandiera('#c8382f')], [92, 82, 1, 84, 48, barchetta(84)]],
+    peso: () => [[74, 82, 1, 124, 62, lucia(124, `<div class="pezzo" style="left:7px;top:14px">${bagagli}</div>`)], [292, 74, 2, 44, 31, anatra(44)], [40, 74, 2, 20, 14, anatra(20, '#f4c542', '#f7d774', '#e8b04a')]],
+    piuma: () => [[26, 82, 1, 62, 59, cigno(62)], [92, 74, 2, 24, 17, anatra(24, '#aab4b8', '#c4ccce', '#98a4a9')], [306, 84, 1, 54, 82, canne]],
+  };
+  const POSATI = { volo: 'gabbiano', meteo: 'rondine', piano: 'piccione', peso: 'pettirosso', piuma: 'martino' };
+
   const COSE = { // x, filo dall'alto (negativo: distanza dal fondo), disegno, quanto si muove
-    volo: [[34, 92, nuvola(60), 1], [350, 104, nuvola(54), 1], [306, -282, nuvola(92), .8], [70, -262, nuvola(70), .8], [196, -262, idro(104), .8], [40, -196, piuma(54, ...blu), 1.3], [262, -240, piuma(48, ...rosa), 1.3]],
+    volo: [[34, 92, nuvola(60), 1], [350, 104, nuvola(54), 1], [306, -282, nuvola(92), .8], [70, -262, nuvola(70), .8], [196, -262, idro(104), .8], [40, -196, piuma(54, ...blu), 1.3], [258, -296, piuma(48, ...rosa), 1.3], [112, -318, vola('gabbiano', 50), .8]],
     meteo: [[72, 92, sole, 1], [214, 96, nuvola(96), .8], [186, 152, goccia, 1.4], [214, 164, goccia, 1.4], [240, 150, goccia, 1.4], [334, 88, nuvola(56), 1], [286, -290, nuvola(110), .8], [262, -214, goccia, 1.4], [300, -200, goccia, 1.4], [70, -276, sole, 1]],
-    piano: [[99, 80, mappa, .7], [275, 82, bussola, .8], [150, -290, idro(104), .8], [320, -310, nuvola(64), .8]],
-    peso: [[126, 72, bilancia, .6], [226, 92, valigia, .9], [286, 84, nuvola(48), .9], [196, -286, bilancia, .7], [60, -250, valigia, 1.1], [330, -270, nuvola(76), .8]],
+    piano: [[99, 80, mappa, .7], [275, 82, bussola, .8], [150, -290, idro(104), .8], [320, -310, nuvola(64), .8], [46, -222, vola('piccione', 52, lettera(52)), .8]],
+    peso: [[126, 72, bilancia, .6], [226, 92, valigia, .9], [286, 84, nuvola(48), .9], [196, -286, bilancia + su(8, -17, fermo('pettirosso', 38)), .7], [60, -250, valigia, 1.1], [330, -270, nuvola(76), .8]],
     piuma: [[76, 76, piuma(64, ...viola), .9], [124, 84, piuma(54, ...blu), 1], [188, 80, piuma(72, ...oro), .9], [250, 84, piuma(54, ...rosa), 1], [300, 76, piuma(64, ...panna), .9], [60, -300, piuma(70, ...blu), 1.2], [326, -310, piuma(76, ...viola), 1.2], [214, -300, nuvola(74), .8]],
   };
 
   // la scheda Meteo appende il tempo che fa; nelle altre, col sereno spariscono le nuvole
   const luna = s(58, 58, '58 58', f('astro', 'M38 2a28 28 0 1018 36A24 24 0 0138 2z')), fiocco = s(20, 20, '20 20', '<path d="M10 0v20M1 5l18 10M1 15L19 5" stroke="#fff" stroke-width="3.4"/>'), fulmine = s(34, 58, '34 58', P('#f4c542', 'M20 0L2 32h12L8 58l24-34H19z'));
+  const riparo = () => ['pioggia', 'temporale', 'neve'].includes(tempo); // col brutto tempo gli uccelli in cielo si riparano
+  const rondini = [[186, -250, vola('rondine', 44), .9]];
   function cose(scheda) {
-    if (scheda !== 'meteo') return COSE[scheda].filter((c) => tempo !== 'sereno' || !c[2].includes('--nube2'));
+    if (scheda !== 'meteo') return COSE[scheda].filter((c) => (tempo !== 'sereno' || !c[2].includes('--nube2')) && !(riparo() && c[2].includes('pezzo ala')));
     const chiaro = [momento === 'notte' ? luna : sole, 1], cade = { pioggia: goccia, temporale: goccia, neve: fiocco }[tempo], n = (w) => [nuvola(w), .8];
-    if (tempo === 'sereno') return [[104, 84, ...chiaro], [200, -276, ...chiaro]];
-    if (tempo === 'nuvole' || tempo === 'foschia') return [[104, 84, ...chiaro], [202, 92, ...n(84)], [282, 86, ...n(48)], [286, -290, ...n(110)], [70, -276, ...chiaro]];
+    if (tempo === 'sereno') return [[104, 84, ...chiaro], [200, -276, ...chiaro], [120, -238, vola('rondine', 44), .9]];
+    if (tempo === 'nuvole' || tempo === 'foschia') return [[104, 84, ...chiaro], [202, 92, ...n(84)], [282, 86, ...n(48)], [286, -290, ...n(110)], [70, -276, ...chiaro], ...rondini];
     return [[80, 90, ...n(100)], [214, 98, ...n(84)], [324, 88, ...n(74)], [286, -300, ...n(110)], [92, -290, ...n(90)], ...(cade ? [[62, 152, cade, 1.4], [98, 160, cade, 1.4], [200, 154, cade, 1.4], [232, 162, cade, 1.4], [322, 148, cade, 1.4], [262, -222, cade, 1.4], [306, -212, cade, 1.4], [88, -218, cade, 1.4]] : []), ...(tempo === 'temporale' ? [[152, 100, fulmine, 1.2], [190, -262, fulmine, 1.2]] : [])];
   }
 
@@ -80,6 +128,25 @@
   cade('neve', 40, (x, y, i) => `<circle cx="${x}" cy="${y}" r="${2 + i % 3}" fill="#fff"/>`);
   let k = 1, alto = 812;
   const misura = () => { k = Math.min(innerWidth, 480) / 375; alto = innerHeight / k; palco.style.setProperty('--k', k); palco.style.setProperty('--alto', alto + 'px'); };
+
+  // le scenette spuntano dalle onde e ci tornano sotto; l'uccellino spunta da dietro la linguetta toccata
+  let sulLago = [], posato = null;
+  function spunta(scheda) {
+    sulLago.forEach((e) => { if (calmo || inVolo) e.remove(); else e.animate([{ translate: '0 0' }, { translate: '0 170px' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => e.remove(); });
+    sulLago = inVolo ? [] : LAGO[scheda]().map(([x, giu, piano, w, a, html, classe = 'galla'], i) => {
+      const e = crea('riva', `<div class="${piano ? classe : ''}" style="animation-delay:${-i * .9}s">${html}</div>`); e.style.cssText = `left:${x}px;bottom:${giu}px;width:${w}px;height:${a}px`;
+      palco.insertBefore(e, strati.at(piano - 3).e);
+      if (!calmo) e.animate([{ translate: '0 170px' }, { translate: '0 -9px', offset: .65 }, { translate: '0 3px', offset: .85 }, { translate: '0 0' }], { duration: 760, delay: 220 + i * 90, easing: 'ease-out', fill: 'backwards' });
+      return e;
+    });
+  }
+  function posa(scheda) {
+    const via = posato; posato = null;
+    if (via) { if (calmo || inVolo) via.remove(); else { via.classList.add('via'); via.firstChild.animate([{ translate: '0 -16px' }, { translate: '0 32px' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => via.remove(); } }
+    if (inVolo) return;
+    posato = crea('posato', `<div><div>${fermo(POSATI[scheda], 40)}</div></div>`); posato.style.setProperty('--posto', Object.keys(POSATI).indexOf(scheda)); document.body.append(posato);
+    if (!calmo) posato.firstChild.animate([{ translate: '0 32px' }, { translate: '0 14px', offset: .3 }, { translate: '0 14px', offset: .55 }, { translate: '0 -5px', offset: .85 }, { translate: '0 0' }], { duration: 1000, delay: 420, easing: 'ease-out', fill: 'backwards' }); // prima sbircia, poi sale
+  }
 
   let pendoli = [], nata = 0;
   function appendi(scheda) {
@@ -109,7 +176,7 @@
     const el = [...document.querySelectorAll('main > section')].find((e) => !e.hidden); if (!el) return;
     raccogli(el); const nome = el.id.slice(2), vola = nome === 'piano' && !!el.querySelector('.timer-card'); if (nome === aperta && vola === inVolo) return;
     const stessa = nome === aperta; inVolo = vola; document.body.classList.toggle('in-volo', vola);
-    aperta = nome; document.body.dataset.scheda = nome; nata = performance.now(); appendi(nome); if (!stessa && !vola) el.dataset.cala = '1'; if (!vola) { muovi(); cielo(); }
+    aperta = nome; document.body.dataset.scheda = nome; nata = performance.now(); appendi(nome); spunta(nome); posa(nome); if (!stessa && !vola) el.dataset.cala = '1'; if (!vola) { muovi(); cielo(); }
   }
   function cala() { // i fogli scendono dall'alto quando si cambia scheda
     const el = document.querySelector('main > section[data-cala]'); if (!el || calmo) return; const fogli = [...el.children].slice(0, 4); if (!fogli.length) return; delete el.dataset.cala;
@@ -143,8 +210,8 @@
     const nome = scelto.momento || m.nome, q = scelto.momento ? { alba: .04, giorno: .45, tramonto: .95, notte: .35 }[nome] : m.giro, nuovo = nome + (scelto.tempo || t.tempo) !== momento + tempo;
     momento = nome; tempo = scelto.tempo || t.tempo; vento = t.vento || 0;
     Object.assign(document.documentElement.dataset, { momento, tempo });
-    astro.setAttribute('cx', 62 + q * 290); astro.setAttribute('cy', 74 - Math.sin(Math.PI * q) * 62);
-    if (nuovo && aperta) appendi(aperta);
+    astro.setAttribute('cx', 62 + q * 290); astro.setAttribute('cy', 74 - Math.sin(Math.PI * q) * 62); astro.previousSibling.setAttribute('d', `M${62 + q * 290} 40V-900`);
+    if (nuovo && aperta) { appendi(aperta); if (aperta === 'meteo') spunta(aperta); }
     if (nuovo || e?.type === 'cielo') dispatchEvent(new Event('cielo-pronto'));
     if (!inVolo && ora - chiesto > 6e5 && navigator.onLine) { chiesto = ora; leggiTempo().then((x) => { letto = x; localStorage.setItem('piumette-cielo', JSON.stringify(x)); cielo(); }).catch(() => {}); } // ogni 10 minuti; senza rete resta l'ultimo, per 3 ore
   }
