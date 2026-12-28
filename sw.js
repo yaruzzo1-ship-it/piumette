@@ -1,6 +1,6 @@
 // Cambia il numero a ogni modifica dell'app, altrimenti il telefono tiene la versione vecchia.
 // Se cambia il disegno dell'icona cambia anche il nome dei file icon-*: con lo stesso nome Chrome tiene l'icona vecchia sulla schermata Home.
-const CACHE = 'piumette-v43';
+const CACHE = 'piumette-v44';
 const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192-v41.png', 'icon-512-v41.png', 'tema.css', 'cielo.js', 'teatrino.js', 'scelta-cielo.js', 'karla.woff2', 'londrina.woff2', 'londrina-nera.woff2'];
 
 self.addEventListener('install', (e) => {

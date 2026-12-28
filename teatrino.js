@@ -176,7 +176,7 @@
     const el = [...document.querySelectorAll('main > section')].find((e) => !e.hidden); if (!el) return;
     raccogli(el); const nome = el.id.slice(2), vola = nome === 'piano' && !!el.querySelector('.timer-card'); if (nome === aperta && vola === inVolo) return;
     const stessa = nome === aperta; inVolo = vola; document.body.classList.toggle('in-volo', vola);
-    aperta = nome; document.body.dataset.scheda = nome; nata = performance.now(); appendi(nome); spunta(nome); posa(nome); if (!stessa && !vola) el.dataset.cala = '1'; if (!vola) { muovi(); cielo(); }
+    aperta = nome; document.body.dataset.scheda = nome; nata = prima; appendi(nome); spunta(nome); posa(nome); if (!stessa && !vola) el.dataset.cala = '1'; if (!vola) { muovi(); cielo(); }
   }
   function cala() { // i fogli scendono dall'alto quando si cambia scheda
     const el = document.querySelector('main > section[data-cala]'); if (!el || calmo) return; const fogli = [...el.children].slice(0, 4); if (!fogli.length) return; delete el.dataset.cala;
@@ -186,11 +186,19 @@
   document.querySelectorAll('main > section').forEach((e) => occhio.observe(e, { childList: true, attributes: true, attributeFilter: ['hidden'] }));
 
   // ---- movimento: pendoli veri, spinti dallo scorrere della pagina
-  const biglietti = document.getElementsByClassName('scadenza'); let prima = 0, y0 = scrollY, gira = false;
-  function muovi() { if (!gira && !calmo) { gira = true; requestAnimationFrame(giro); } }
+  const biglietti = document.getElementsByClassName('scadenza'); let prima = 0, y0 = scrollY, gira = false, riparte = false, saltato = 0;
+  function muovi() { if (!gira && !calmo) { gira = riparte = true; requestAnimationFrame(giro); } }
+  // senza tocchi per 30 secondi la scena si ferma: sul telefono, ferma, l'app consuma la metà (provato il 27 dicembre). Al primo tocco riprende
+  let riposo = false, sonno = 0;
+  function sveglia() {
+    clearTimeout(sonno); sonno = setTimeout(() => { riposo = true; document.body.classList.add('a-riposo'); }, 3e4);
+    if (riposo) { riposo = false; document.body.classList.remove('a-riposo'); muovi(); }
+  }
+  ['pointerdown', 'click', 'keydown', 'input', 'scroll', 'visibilitychange'].forEach((n) => document.addEventListener(n, sveglia, { capture: true, passive: true })); sveglia();
   function giro(t) {
-    if (inVolo) { gira = false; return; } // in volo il motore si spegne del tutto
+    if (inVolo || riposo) { gira = false; return; } // in volo e a riposo il motore si spegne del tutto
     requestAnimationFrame(giro); if (document.hidden) return;
+    if (riparte) { saltato = t - prima; riparte = false; } t -= saltato; // l'orologio della scena riprende da dov'era: niente scatti
     const dt = Math.min(2, (t - prima) / 16.7 || 1), spinta = Math.max(-40, Math.min(40, scrollY - y0)); prima = t; y0 = scrollY;
     strati.forEach((q) => { q.e.style.transform = `translateX(${(Math.sin(t / 7000) * q.p * .16 + (q.mosso ? Math.sin(t / 1400 + q.i * 1.3) * q.mosso : 0)).toFixed(2)}px)`; });
     pendoli.forEach((p, i) => { p.w += (-.32 / (p.filo + 60) * Math.sin(p.a) + Math.sin(t / 1900 + p.f) * .000045 * p.forza * (1 + Math.min(vento, 40) / 14) + spinta * (i % 2 ? 1 : -1) * .000012) * dt; p.w *= 1 - .006 * dt; p.a = Math.max(-.2, Math.min(.2, p.a + p.w * dt)); p.e.style.transform = `rotate(${p.a.toFixed(4)}rad)`; });

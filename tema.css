@@ -179,6 +179,8 @@ dialog .annulla-barra { position: static; margin: 6px 0 14px; }
 .velina svg { filter: none; opacity: .74; } .cade { overflow: hidden; } .cade > div { will-change: transform; animation: cade 1.5s linear infinite; } .neve > div { animation-duration: 14s; } @keyframes cade { to { transform: translate(-26px, 406px); } } .cade svg { filter: none; }
 /* in volo: niente che si muove, niente da ridisegnare. Resta il conto alla rovescia. */
 .in-volo *, .in-volo *::before, .in-volo *::after { animation: none !important; transition: none !important; } .in-volo .cade { display: none; } .in-volo :is(.strato, .appeso, .cade > div) { will-change: auto; }
+/* a riposo, dopo 30 secondi senza tocchi: tutto resta dov'è e riprende da lì */
+.a-riposo *, .a-riposo *::before, .a-riposo *::after { animation-play-state: paused !important; }
 [data-tempo="nebbia"] { --g5: 66%; --g4: 82%; --g6: 72%; } [data-tempo="nebbia"] .nebbia svg { opacity: .88; } [data-tempo="nebbia"] :is(.astro, .appeso) { opacity: .42; } [data-tempo="nebbia"] .riva { opacity: .72; } [data-tempo="foschia"] .astro { opacity: .7; }
 :is([data-tempo="coperto"], [data-tempo="pioggia"], [data-tempo="temporale"], [data-tempo="neve"]) .scena { --nube: color-mix(in srgb, var(--nube-0), var(--grigio) var(--gn, 45%)); --nube2: color-mix(in srgb, var(--nube-0), var(--grigio) calc(var(--gn, 45%) + 28%)); }
 [data-tempo="pioggia"] { --gn: 65%; } [data-tempo="temporale"] { --gn: 72%; } [data-tempo="neve"] { --gn: 40%; }
