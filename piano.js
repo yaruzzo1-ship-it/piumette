@@ -2,16 +2,16 @@
 // con timer e frasi per la radio. Il piano aperto e il volo in corso restano sul telefono: in volo non serve la rete.
 let piani = carica('piani', null); // i piani salvati (elenco)
 let piano = carica('piano', null) || pianoVuoto();
-let modoPiano = 'prepara'; // 'prepara' o 'volo'
-const VOLO_VUOTO = () => ({ partenza: null, ato: [], fine: null, restante: null, ultimo: null, storia: [] });
+const VOLO_VUOTO = () => ({ partenza: null, ato: [], fine: null, restante: null, ultimo: null, storia: [], com: 0, nav: 0 }); // com e nav: la frequenza in uso
 let inVolo = { ...VOLO_VUOTO(), ...carica('inVolo', {}) };
-let totaliEl = null, timerEl = null, avvisato = null;
+let modoPiano = inVolo.partenza != null ? 'volo' : 'prepara'; // se l'app si riapre a metà volo si torna al volo
+let totaliEl = null, avvisato = null, campiMinuti = [];
 
 function pianoVuoto() {
   const aer = { icao: '', ubic: '', elev: '', circuito: '', piste: '' }, s = typeof vista === 'function' ? vista() : null;
   return { id: nuovoId(), titolo: '', aereo: '', data: giornoLocale(new Date()), da: 'LILY', a: 'LILY', ias: CROCIERA_KT, consumo: CONSUMO_LH, carburante: 0, minutiAlternato: 0, persone: 1,
     pilota: carica('pilota', '') || (s && s.pilota) || '', colore: '', oraPartenza: '', meteo: '', qnh: '', dec: '', mappa: '', com: [{ nome: 'Milano Informazioni', freq: '' }], nav: [],
-    arrivo: { ...aer }, alt1: { ...aer }, alt2: { ...aer }, tratte: [], note: '' };
+    arrivo: { ...aer }, alt1: { ...aer }, alt2: { ...aer }, tratte: [], carte: [], note: '' };
 }
 const pianiVista = () => applicaPiani(piani, coda.voci.filter((v) => /Piano$/.test(v.azione)));
 const tieni = () => { salva('piano', piano); salva('pilota', piano.pilota); };
@@ -39,13 +39,13 @@ async function apriPiano(id) {
     const r = await api('piano', { id });
     if (!r.ok) return mostraErrore('Non riesco ad aprire il piano: ' + r.errore, true);
     piano = { ...pianoVuoto(), ...r.piano, id };
-    tieni(); disegnaPiano();
+    tieni(); disegnaPiano(); scaricaCartePiano();
   } catch (err) { mostraErrore('Per aprire un piano salvato serve la rete: quello che hai già aperto resta qui.', true); }
 }
 
 // ---- campi del cosciale (legati a `piano`, si salvano sul telefono mentre scrivi)
 const percorso = (o, chiave) => chiave.split('.').reduce((x, k) => x[k], o);
-function imposta(chiave, valore) { const k = chiave.split('.'), ultimo = k.pop(); (k.length ? percorso(piano, k.join('.')) : piano)[ultimo] = valore; tieni(); }
+function imposta(chiave, valore) { const k = chiave.split('.'), ultimo = k.pop(); (k.length ? percorso(piano, k.join('.')) : piano)[ultimo] = valore; if (chiave === 'ias') piano.iasMia = !!valore; tieni(); } // la velocità scritta a mano non la cambia più la scelta dell'aereo
 const campo = (testo, chiave, attrs = {}) => h('label', {}, testo, h('input', { value: percorso(piano, chiave) ?? '', autocomplete: 'off', oninput: (e) => { imposta(chiave, attrs.type === 'number' || attrs.inputmode === 'decimal' ? e.target.value.replace(',', '.') : e.target.value); aggiornaTotali(); }, ...attrs }));
 // Un blocco della Preparazione: il titolo dice a cosa serve ciò che c'è dentro.
 const gruppo = (titolo, aiuto, ...figli) => h('div', { class: 'gruppo' }, h('h3', {}, titolo), h('p', { class: 'meta' }, aiuto), figli);
@@ -95,17 +95,20 @@ function campiAeroporto(titolo, chiave) {
 
 function rigaTratta(t, i) {
   const et = (ico, testo) => h('span', { class: 'et' }, ico ? icona(ico) : null, testo);
-  const num = (k, ico, testo, ph = '') => h('label', {}, et(ico, testo), h('input', { value: t[k] ?? '', inputmode: 'decimal', placeholder: ph, oninput: (e) => { t[k] = e.target.value.replace(',', '.'); tieni(); aggiornaTotali(); } }));
+  const casella = (k) => h('input', { value: t[k] ?? '', inputmode: 'decimal', oninput: (e) => { t[k] = e.target.value.replace(',', '.'); tieni(); aggiornaTotali(); } });
+  const num = (k, ico, testo) => h('label', {}, et(ico, testo), casella(k)), minuti = casella('tempo');
+  campiMinuti.push([minuti, t]);
   return h('div', { class: 'tratta' }, h('div', { class: 'freccia-tratta', 'aria-hidden': 'true' }),
     h('div', {},
       h('div', { class: 'campi' }, h('label', {}, `Punto ${i + 1}`, h('input', { value: t.punto, oninput: (e) => { t.punto = e.target.value; tieni(); } })),
         h('button', { type: 'button', class: 'icona-tasto piccolo cestino', style: 'align-self:end', 'aria-label': `Togli ${t.punto || 'il punto ' + (i + 1)}`, onclick: () => { piano.tratte.splice(i, 1); tieni(); disegnaPiano(); } }, icona(CESTINO))),
-      h('div', { class: 'campi quattro' }, num('quota', QUOTA, 'Quota ft'), num('rm', BUSSOLA, 'RM'), num('dist', VELOCITA, 'Miglia'), num('tempo', OROLOGIO, 'Minuti', String(tempoTratta(t, piano.ias)))),
+      h('div', { class: 'campi quattro' }, num('quota', QUOTA, 'Quota ft'), num('rm', BUSSOLA, 'RM'), num('dist', VELOCITA, 'Miglia'), h('label', {}, et(OROLOGIO, 'Minuti'), minuti)),
       h('label', {}, 'Nota su questo punto', h('input', { value: t.nota ?? '', maxlength: 200, oninput: (e) => { t.nota = e.target.value; tieni(); } }))));
 }
 
 function aggiornaTotali() {
   if (!totaliEl) return;
+  campiMinuti.forEach(([el, tr]) => { el.placeholder = String(tempoTratta({ dist: tr.dist }, piano.ias) || ''); }); // lo stimato segue miglia e velocità; quello scritto a mano resta
   const t = totaliPiano(piano);
   totaliEl.replaceChildren(
     h('p', { class: 'meta' }, `Distanza ${virgola(t.dist)} miglia, tempo ${oreMinuti(Math.round(t.minuti))}.`),
@@ -152,7 +155,7 @@ const urlMappa = () => (/^https?:\/\//.test(piano.mappa) ? piano.mappa : `https:
 function disegnaPrepara() {
   const salvati = pianiVista();
   if (!piano.pilota) { const s = vista(); if (s && s.pilota) { piano.pilota = s.pilota; tieni(); } }
-  totaliEl = h('div', {});
+  totaliEl = h('div', {}); campiMinuti = [];
   return [
     pianiSalvati(),
     campo('Titolo', 'titolo', { maxlength: 200, placeholder: 'Como, Pusiano, Como' }),
@@ -160,7 +163,7 @@ function disegnaPrepara() {
       sceltaAereo(),
       h('div', { class: 'campi' }, campo('Data', 'data', { type: 'date' }), campo('Colore dell\'aereo', 'colore')),
       h('div', { class: 'campi' }, campo('Da (ICAO)', 'da'), campo('A (ICAO)', 'a')),
-      h('div', { class: 'campi' }, campo('Velocità IAS (kt)', 'ias', { inputmode: 'decimal' }), campo('Comandante', 'pilota'))),
+      campo('Comandante', 'pilota')),
     gruppo('Si scrive la mattina del volo', 'Li compili poco prima di partire.',
       h('div', { class: 'campi' }, campo('Partenza (UTC)', 'oraPartenza', { placeholder: '0830', inputmode: 'numeric' }), campo('Persone a bordo', 'persone', { inputmode: 'numeric' })),
       h('div', { class: 'campi' }, campo('Carburante a bordo (L)', 'carburante', { inputmode: 'decimal' }), campo('QNH', 'qnh', { inputmode: 'decimal' })),
@@ -168,10 +171,12 @@ function disegnaPrepara() {
     gruppo('Radio e conti dell\'app', 'Non finiscono sui fogli: servono per i calcoli e per le frasi alla radio.',
       h('div', { class: 'campi' }, campo('Consumo (L/h)', 'consumo', { inputmode: 'decimal' }), campo('Minuti all\'alternato', 'minutiAlternato', { inputmode: 'decimal' })),
       tabellaCoppie('COM', 'com', 'Milano Informazioni')),
-    gruppo('Tratte', 'Punto e quota servono al piano ENAV, il resto serve al cosciale. Nei minuti scrivi 7,5 per 7 minuti e 30 secondi.',
+    gruppo('Tratte', 'I minuti in grigio si calcolano da miglia e velocità di crociera, arrotondati al minuto. Se li scrivi tu, valgono i tuoi (7,5 è 7 minuti e 30 secondi); cancellandoli tornano quelli calcolati.',
+      campo('Velocità di crociera (kt)', 'ias', { inputmode: 'decimal' }),
       piano.tratte.map(rigaTratta),
       h('button', { type: 'button', class: 'secondario', onclick: () => { piano.tratte.push({ punto: '', quota: piano.tratte.at(-1)?.quota ?? '', rm: '', dist: '', tempo: '', nota: '' }); tieni(); disegnaPiano(); } }, icona(PIU), 'Aggiungi un punto'),
       totaliEl),
+    sezioneCarte(),
     gruppo('Per il cosciale', 'Questi campi riempiono il cosciale da stampare. Il codice dell\'aeroporto serve anche al piano ENAV.',
       tabellaCoppie('NAV', 'nav', ''),
       campo('Declinazione (DEC)', 'dec', { inputmode: 'decimal' }),
@@ -190,62 +195,132 @@ const oraDa = (ms) => new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit'
 
 function avviaTimer(minuti) { inVolo.fine = Date.now() + minuti * 60000; inVolo.restante = null; tieniVolo(); }
 function aggiornaTimer() {
-  if (!timerEl) return;
   const ms = inVolo.fine ? inVolo.fine - Date.now() : inVolo.restante;
-  timerEl.textContent = ms == null ? '--:--' : mmss(ms);
-  timerEl.dataset.scaduto = String(ms != null && ms <= 0);
+  document.querySelectorAll('.timer-volo').forEach((el) => { // nel cruscotto e sopra la cartina aperta
+    el.textContent = ms == null ? '--:--' : (ms <= -1000 ? '+' : '') + mmss(Math.abs(ms)); // dopo lo zero conta il ritardo
+    el.dataset.scaduto = String(ms != null && ms <= 0);
+  });
   if (inVolo.fine && ms <= 0 && avvisato !== inVolo.fine) { avvisato = inVolo.fine; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } // nessun suono, solo una vibrazione
 }
-setInterval(() => { if (scheda === 'piano' && modoPiano === 'volo') aggiornaTimer(); }, 1000);
+// In volo lo schermo resta acceso: il timer si deve vedere senza toccare il telefono.
+let schermoAcceso = null;
+async function tieniAcceso() {
+  const serve = scheda === 'piano' && modoPiano === 'volo' && inVolo.partenza != null && piano.tratte.some((t, i) => inVolo.ato[i] == null);
+  if (!serve) { if (schermoAcceso) { schermoAcceso.release(); schermoAcceso = null; } return; }
+  if (!navigator.wakeLock || document.hidden || (schermoAcceso && !schermoAcceso.released)) return;
+  try { schermoAcceso = await navigator.wakeLock.request('screen'); } catch (err) { /* batteria scarica: decide il telefono */ }
+}
+setInterval(() => { tieniAcceso(); if (scheda === 'piano' && modoPiano === 'volo') aggiornaTimer(); }, 1000);
 
-const passaggio = (i) => { inVolo = passaggioVolo(inVolo, piano, i, Date.now()); tieniVolo(); disegnaPiano(); };
-const annullaPassato = () => { inVolo = annullaPassaggio(inVolo); tieniVolo(); disegnaPiano(); };
+let radioViva = false; // la frase da dire adesso: compare a ogni punto confermato, un tocco la toglie; si riscrive se cambi frequenza
+const passaggio = (i) => { inVolo = passaggioVolo(inVolo, piano, i, Date.now()); radioViva = true; tieniVolo(); disegnaPiano(); };
+const annullaPassato = () => { inVolo = annullaPassaggio(inVolo); radioViva = false; tieniVolo(); disegnaPiano(); };
+const avvisoRadio = () => (radioViva && inVolo.ultimo != null ? h('button', { type: 'button', class: 'vista-radio', onclick: () => { radioViva = false; disegnaPiano(); } }, h('strong', {}, (inUso('com') || {}).freq || 'Radio'), ' ', fraseRadio().it, h('small', {}, 'Tocca per nascondere')) : null);
 function fermaORiavvia() {
   if (inVolo.fine) { inVolo.restante = inVolo.fine - Date.now(); inVolo.fine = null; } else if (inVolo.restante != null) { inVolo.fine = Date.now() + inVolo.restante; inVolo.restante = null; }
   tieniVolo(); disegnaPiano();
 }
 const aggiungiTempo = (ms) => { inVolo.fine ? (inVolo.fine += ms) : (inVolo.restante = (inVolo.restante ?? 0) + ms); tieniVolo(); aggiornaTimer(); };
 
+const biglietto = (t) => h('div', { class: 'nota-box ticket' }, h('span', {}, h('strong', { class: 'lingua' }, icona(BANDIERA_IT), 'IT '), t.it), h('span', {}, h('strong', {}, 'EN '), t.en));
+const frequenze = (chiave) => (piano[chiave] || []).filter((v) => v.nome || v.freq);
+const inUso = (chiave) => { const voci = frequenze(chiave); return voci[inVolo[chiave]] || voci[0] || null; };
+const prossimoPunto = () => piano.tratte.findIndex((t, i) => inVolo.ato[i] == null);
+// Cosa dire adesso: la chiamata di partenza, poi il riporto sull'ultimo punto confermato. Parla con la COM in uso.
+function fraseRadio() {
+  const com = (inUso('com') || {}).nome, i = inVolo.ultimo, dopo = piano.tratte[i + 1];
+  return inVolo.partenza != null && i != null ? ticketPunto(piano, i, dopo ? tempoTratta(dopo, piano.ias) : 0, com || undefined) : ticketPartenza(piano, com || undefined);
+}
+// In volo la pagina si ferma col cruscotto in cima: sotto restano la frase per la radio e i prossimi punti. La scelta del piano è appena sopra.
+function alCruscotto() { requestAnimationFrame(() => { const c = document.querySelector('#s-piano .cruscotto'), prima = c && c.previousElementSibling; if (prima) scrollTo(0, prima.getBoundingClientRect().bottom + scrollY - 48); }); } // al fotogramma dopo: prima il teatrino appende le carte
+function conferma(i) { passaggio(i); alCruscotto(); }
+const tastoPassato = (i) => h('button', { type: 'button', class: 'grande conferma', onclick: () => conferma(i) }, icona(SPUNTA), `Sono su ${piano.tratte[i].punto || 'punto ' + (i + 1)}`);
+const tastoAnnulla = () => (inVolo.storia.length ? h('button', { type: 'button', class: 'icona-tasto annulla-passa', 'aria-label': `Annulla il passaggio su ${piano.tratte[inVolo.ultimo]?.punto || 'l\'ultimo punto'}`, onclick: annullaPassato }, icona(INDIETRO)) : null);
+
+// Il cruscotto resta fermo in alto mentre scorri: timer, prossimo riporto, conferma, radio in uso e cartina.
+function cruscotto(orari) {
+  const partito = inVolo.partenza != null, i = prossimoPunto(), t = piano.tratte[i], finito = partito && !t, com = inUso('com');
+  const dati = t ? [t.quota && `${t.quota} ft`, t.rm && `RM ${t.rm}`, t.dist && `${virgola(t.dist)} NM`].filter(Boolean).join(', ') : '';
+  return h('div', { class: 'foglio-carta timer-card cruscotto', 'data-st': !partito || finito ? '' : inVolo.fine ? 'corre' : 'fermo' },
+    h('div', { class: 'cr-alto' },
+      h('div', { class: 'cr-tempo' }, h('div', { class: 'timer-volo', role: 'timer', 'aria-live': 'off' }, '--:--'), partito && t ? h('div', { class: 'cr-comandi' },
+        h('button', { type: 'button', 'aria-label': inVolo.fine ? 'Ferma il timer' : 'Riavvia il timer', onclick: fermaORiavvia }, icona(inVolo.fine ? PAUSA : PLAY)),
+        h('button', { type: 'button', 'aria-label': 'Aggiungi 30 secondi', onclick: () => aggiungiTempo(30000) }, '+30s'), h('button', { type: 'button', 'aria-label': 'Aggiungi 1 minuto', onclick: () => aggiungiTempo(60000) }, '+1m')) : null),
+      h('div', { class: 'cr-punto' }, h('div', { class: 'meta' }, finito ? 'Volo' : `Prossimo riporto, ${i + 1} di ${piano.tratte.length}`), h('strong', {}, finito ? 'Tutti i punti passati' : t.punto || `Punto ${i + 1}`), h('div', { class: 'cr-dati' }, dati), partito && t ? h('div', { class: 'meta' }, inVolo.fine ? `stimato ${oraDa(orari[i].reto)}` : 'timer fermo') : null)),
+    h('div', { class: 'cr-riga' }, !partito ? h('button', { type: 'button', class: 'grande conferma', onclick: () => { inVolo = { ...VOLO_VUOTO(), com: inVolo.com, nav: inVolo.nav, partenza: Date.now() }; avviaTimer(tempoTratta(piano.tratte[0], piano.ias)); disegnaPiano(); alCruscotto(); } }, 'Parti: fai correre il timer') : t ? tastoPassato(i) : null, partito ? tastoAnnulla() : null),
+    h('div', { class: 'cr-riga' },
+      h('button', { type: 'button', class: 'tira', 'data-lato': 'sx', 'aria-haspopup': 'dialog', 'aria-label': `Apri la radio${com ? `: in uso ${com.nome} ${com.freq}` : ''}`, onclick: () => apriTenda('sx') }, h('span', {}, com ? com.nome : 'Radio'), com ? h('strong', {}, com.freq || '-') : null),
+      h('button', { type: 'button', class: 'tira', 'data-lato': 'dx', 'aria-haspopup': 'dialog', onclick: () => apriTenda('dx') }, 'Cartine')));
+}
+
+const tastiFrequenze = () => h('div', { class: 'com-nav' }, [['COM', 'com'], ['NAV', 'nav']].map(([titolo, chiave]) => h('div', {}, h('h3', {}, titolo),
+  frequenze(chiave).map((v, i) => h('button', { type: 'button', class: 'frequenza', 'aria-pressed': String(v === inUso(chiave)), onclick: () => { inVolo[chiave] = i; tieniVolo(); disegnaPiano(); } }, h('strong', {}, v.freq || '-'), h('span', {}, v.nome))),
+  frequenze(chiave).length ? null : h('span', { class: 'tenue' }, 'Nessuna nel piano'))));
+
+// ---- le due tende di In volo: la radio entra da sinistra, le cartine da destra. Si aprono dai tasti del cruscotto o trascinando il dito, si chiudono col tasto, fuori o trascinando indietro.
+let tendaEl = null, tendaLato = '';
+const chiudiTenda = () => { if (tendaEl && tendaEl.open) tendaEl.close(); };
+function trascina(el, fai) { // fai('dx' | 'sx'): il verso del dito
+  let da = null;
+  el.addEventListener('touchstart', (e) => { da = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  el.addEventListener('touchend', (e) => { if (!da) return; const a = e.changedTouches[0], x = a.clientX - da.clientX, y = a.clientY - da.clientY; da = null; if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) fai(x > 0 ? 'dx' : 'sx'); }, { passive: true });
+}
+trascina($('s-piano'), (verso) => { if (modoPiano === 'volo' && piano.tratte.length) apriTenda(verso === 'dx' ? 'sx' : 'dx'); });
+// Tutte le note stanno nella tenda della radio: quella generale sotto la frase da dire, quelle dei punti sotto le frequenze (prima da raggiungere, in fondo già passati).
+const foglietto = (titolo, testo, classe = '') => h('p', { class: 'nota-punto ' + classe }, titolo ? h('strong', {}, titolo) : null, testo);
+function noteVolo() {
+  const davanti = prossimoPunto(), punti = piano.tratte.map((t, i) => [t, i]).filter(([t]) => t.nota), passato = ([, i]) => davanti < 0 || i < davanti;
+  return punti.length ? h('section', {}, h('h2', {}, 'Note dei punti'),
+    [...punti.filter((p) => !passato(p)), ...punti.filter(passato)].map((p) => foglietto(`${p[1] + 1}. ${p[0].punto}${p[1] === davanti ? ', prossimo' : passato(p) ? ', passato' : ''}`, p[0].nota, passato(p) ? 'passata' : ''))) : null;
+}
+function disegnaTenda() {
+  if (!tendaEl || !tendaEl.open) return;
+  const radio = tendaLato === 'sx', corpo = tendaEl.querySelector('.tenda-corpo'), alto = corpo ? corpo.scrollTop : 0;
+  tendaEl.replaceChildren(
+    h('div', { class: 'tenda-testa' }, rigaVolo([h('strong', {}, radio ? 'Radio' : 'Cartine')], chiudiTenda)),
+    h('div', { class: 'tenda-corpo' }, radio
+      ? [h('section', {}, h('h2', {}, inVolo.partenza != null && inVolo.ultimo != null ? `Da dire su ${piano.tratte[inVolo.ultimo].punto}` : 'Da dire in partenza'), biglietto(fraseRadio())),
+        piano.note ? h('section', {}, h('h2', {}, 'Note del piano'), foglietto('', piano.note)) : null,
+        h('section', {}, h('h2', {}, 'Frequenze'), h('p', { class: 'meta' }, 'Tocca quella che stai usando: va nel cruscotto e nelle frasi.'), tastiFrequenze()), noteVolo()]
+      : [h('section', {}, h('h2', {}, 'Cartine del piano'), carteInVolo()),
+        h('section', {}, h('h2', {}, 'Mappa'), h('a', { class: 'link', href: urlMappa(), target: '_blank', rel: 'noopener' }, icona(MAPPA), 'Apri la rotta su SkyVector'))]));
+  tendaEl.querySelector('.tenda-corpo').scrollTop = alto;
+  aggiornaTimer();
+}
+function apriTenda(lato) {
+  if (!tendaEl) {
+    tendaEl = h('dialog', { onclick: (e) => { if (e.target === tendaEl) chiudiTenda(); } }); // il tocco fuori arriva al dialog stesso
+    trascina(tendaEl, (verso) => { if (verso === tendaLato) chiudiTenda(); });
+  }
+  tendaLato = lato; tendaEl.className = 'tenda'; tendaEl.dataset.lato = lato; tendaEl.setAttribute('aria-label', lato === 'sx' ? 'Radio' : 'Cartine');
+  tendaEl.replaceChildren();
+  if (!tendaEl.open) apriFinestra(tendaEl);
+  disegnaTenda();
+}
+
 function disegnaInVolo() {
-  const partito = inVolo.partenza != null, orari = partito ? orariPiano(piano, inVolo.partenza, inVolo.ato) : [];
-  const prossimo = piano.tratte.findIndex((t, i) => inVolo.ato[i] == null), finito = partito && prossimo === -1;
-  const st = !partito || finito ? '' : inVolo.fine ? 'corre' : 'fermo';
-  const nomeStato = { '': partito ? 'Tutti i punti passati' : 'In attesa del PIN', corre: 'In corso', fermo: 'Fermo' }[st];
-  timerEl = h('div', { class: 'timer-volo', 'aria-live': 'off' }, '--:--');
-  const biglietto = (t) => h('div', { class: 'nota-box ticket' }, h('span', {}, h('strong', { class: 'lingua' }, icona(BANDIERA_IT), 'IT '), t.it), h('span', {}, h('strong', {}, 'EN '), t.en));
-  const tk = partito && inVolo.ultimo != null ? ticketPunto(piano, inVolo.ultimo, piano.tratte[inVolo.ultimo + 1] ? tempoTratta(piano.tratte[inVolo.ultimo + 1], piano.ias) : 0) : null;
-  const els = [
-    sceltaPianoInVolo(),
-    !piano.tratte.length ? h('p', { class: 'tenue' }, 'Scegli un piano salvato, oppure aggiungi i punti nella scheda Preparazione.') : null,
-    h('a', { class: 'link', href: urlMappa(), target: '_blank', rel: 'noopener', style: 'margin:10px 0' }, icona(MAPPA), 'Apri la mappa su SkyVector'),
-    h('div', { class: 'com-nav' }, [['COM', piano.com], ['NAV', piano.nav]].map(([titolo, voci]) => h('div', {}, h('h3', {}, titolo),
-      (voci || []).filter((v) => v.nome || v.freq).map((v) => h('div', { class: 'radio-riga' }, h('span', {}, v.nome), h('strong', {}, v.freq))), (voci || []).some((v) => v.nome || v.freq) ? null : h('span', { class: 'tenue' }, '-')))),
-    h('div', { class: 'timer-card', 'data-st': st },
-      h('div', { class: 'stato-timer', role: 'status' }, st === 'corre' ? icona(PLAY) : st === 'fermo' ? icona(PAUSA) : null, nomeStato),
-      timerEl,
-      partito && !finito ? [h('p', { class: 'prossimo' }, 'Prossimo punto: ', h('strong', {}, piano.tratte[prossimo].punto || prossimo + 1)),
-        h('div', { class: 'scelta' },
-          h('button', { type: 'button', onclick: fermaORiavvia }, inVolo.fine ? [icona(PAUSA), 'Stop'] : [icona(PLAY), 'Riavvia']),
-          h('button', { type: 'button', onclick: () => aggiungiTempo(30000) }, '+30 s'), h('button', { type: 'button', onclick: () => aggiungiTempo(60000) }, '+1 min'))] : null,
-      !partito ? h('button', { type: 'button', class: 'grande conferma', onclick: () => { inVolo = { ...VOLO_VUOTO(), partenza: Date.now() }; if (piano.tratte[0]) avviaTimer(tempoTratta(piano.tratte[0], piano.ias)); tieniVolo(); disegnaPiano(); } }, 'Sei sul PIN: parte il conto') : null),
-    h('h2', {}, 'Punti'),
-    piano.tratte.map((t, i) => {
-      const passato = partito && inVolo.ato[i] != null;
-      return h('div', { class: 'riga' },
-        h('div', { class: 'testo' }, h('div', { class: 'titolo' }, `${i + 1}. ${t.punto}`),
-          h('div', { class: 'meta' }, `${t.quota} ft, RM ${t.rm || '-'}, ${t.dist || '-'} miglia, ${minSec(tempoTratta(t, piano.ias))}`),
-          partito ? h('div', { class: 'meta' }, `ETO ${oraDa(orari[i].eto)}, R ETO ${oraDa(orari[i].reto)}${passato ? ', ATO ' + oraDa(inVolo.ato[i]) : ''}`) : null,
-          t.nota ? h('div', { class: 'meta' }, t.nota) : null),
-        passato ? [h('span', { class: 'pillola verde' }, 'Passato'),
-          inVolo.ultimo === i ? h('button', { type: 'button', class: 'icona-tasto annulla-passa', 'aria-label': `Annulla il passaggio su ${t.punto}`, onclick: annullaPassato }, icona(INDIETRO)) : null]
-          : h('button', { type: 'button', class: 'passa' + (partito ? ' conferma' : ''), disabled: !partito, 'aria-label': partito ? `Sto passando ${t.punto}` : `Sto passando ${t.punto}, disponibile dopo il PIN`, onclick: () => passaggio(i) }, partito ? 'Sto passando' : '-'));
-    }),
-    h('h2', {}, 'Alla radio'),
-    biglietto(ticketPartenza(piano)), tk ? biglietto(tk) : null,
-    partito ? h('button', { type: 'button', class: 'secondario', onclick: async () => { if (await confermaEliminazione('Azzero il volo in corso? Si perdono gli orari registrati.', 'Sei sicuro?', 'Azzera')) { inVolo = VOLO_VUOTO(); tieniVolo(); disegnaPiano(); } } }, 'Azzera il volo') : null,
-  ];
+  if (!piano.tratte.length) return [sceltaPianoInVolo(), h('p', { class: 'tenue' }, 'Scegli un piano salvato, oppure aggiungi i punti nella scheda Preparazione.')];
+  const partito = inVolo.partenza != null, orari = partito ? orariPiano(piano, inVolo.partenza, inVolo.ato) : [], prossimo = prossimoPunto();
   setTimeout(aggiornaTimer, 0);
-  return els;
+  const riga = (t, i) => {
+    const o = orari[i];
+    return h('div', { class: 'riga', 'data-prossimo': String(partito && i === prossimo) },
+      h('div', { class: 'testo' }, h('div', { class: 'titolo' }, `${i + 1}. ${t.punto}`),
+        h('div', { class: 'meta' }, [t.quota && `${t.quota} ft`, t.rm && `RM ${t.rm}`, t.dist && `${virgola(t.dist)} NM`, minSec(tempoTratta(t, piano.ias))].filter(Boolean).join(', ')),
+        partito ? h('div', { class: 'meta' }, `Stimato ${oraDa(o.eto)}${oraDa(o.reto) !== oraDa(o.eto) ? `, aggiornato ${oraDa(o.reto)}` : ''}`) : null),
+      partito && i !== prossimo ? h('button', { type: 'button', class: 'passa', 'aria-label': `Sono già su ${t.punto}, salto i punti prima`, onclick: () => conferma(i) }, 'Sono qui') : null);
+  };
+  const davanti = !partito ? 0 : prossimo < 0 ? piano.tratte.length : prossimo; // quelli passati diventano cartellini con l'ora: i prossimi restano vicini al cruscotto
+  return [
+    sceltaPianoInVolo(),
+    cruscotto(orari),
+    partito ? avvisoRadio() : null,
+    h('h2', {}, 'Punti'),
+    davanti ? h('ul', { class: 'passati', 'aria-label': 'Punti passati' }, piano.tratte.slice(0, davanti).map((t, i) => h('li', {}, icona(SPUNTA), t.punto || `Punto ${i + 1}`, inVolo.ato[i] != null ? h('time', {}, oraDa(inVolo.ato[i])) : null))) : null,
+    piano.tratte.map(riga).slice(davanti),
+    partito ? [h('h2', {}, 'Volo in corso'),
+      h('button', { type: 'button', class: 'secondario', onclick: async () => { if (await confermaEliminazione('Azzero il volo in corso? Si perdono gli orari registrati.', 'Sei sicuro?', 'Azzera')) { inVolo = VOLO_VUOTO(); tieniVolo(); disegnaPiano(); } } }, 'Azzera il volo')] : null,
+  ];
 }
 
 // In volo: il piano si sceglie dallo stesso elenco (un menu nativo non può mostrare la mappetta).
@@ -266,4 +341,5 @@ function disegnaPiano() {
     h('div', { class: 'scelta modi' }, MODI.map(([m, et, ico]) => h('button', { type: 'button', 'aria-pressed': String(modoPiano === m), onclick: () => { modoPiano = m; listaAperta = false; disegnaPiano(); } }, icona(ico), et))),
     modoPiano === 'prepara' ? disegnaPrepara() : disegnaInVolo());
   if (modoPiano === 'prepara') aggiornaTotali();
+  disegnaTenda(); testaVista(); // se una cartina è aperta, il suo timer e il prossimo punto seguono il volo
 }

@@ -252,10 +252,10 @@ function calcolaPeso(a, valori) {
 }
 
 // ---- Piano di navigazione (cosciale): tempi, consumi, orari e frasi per la radio.
-// Il tempo di una tratta è quello scritto a mano, altrimenti distanza / velocità per 60, per eccesso (stessa regola in gas/Piani.gs).
+// Il tempo di una tratta è quello scritto a mano, altrimenti distanza / velocità di crociera, arrotondato al minuto e mai zero (stessa regola in gas/Piani.gs).
 // Minuti con i secondi: 7,5 si legge «7 min 30 s».
 const minSec = (m) => { const s = Math.round((m % 1) * 60); return s ? `${Math.floor(m)} min ${s} s` : `${m} min`; };
-const tempoTratta = (t, ias) => Number(t.tempo) || Math.ceil(((Number(t.dist) || 0) / (Number(ias) || 75)) * 60);
+const tempoTratta = (t, ias) => Number(t.tempo) || (Number(t.dist) > 0 ? Math.max(1, Math.round((Number(t.dist) / (Number(ias) || 75)) * 60)) : 0);
 
 // Dieci litri di carburante non si pescano: contano a bordo ma non per l'autonomia.
 const NON_PESCABILI = 10;
@@ -263,7 +263,7 @@ const litriUtili = (litri) => Math.max(0, (Number(litri) || 0) - NON_PESCABILI);
 
 function totaliPiano(p) {
   const tempi = p.tratte.map((t) => tempoTratta(t, p.ias)), minuti = Math.round(tempi.reduce((s, m) => s + m, 0) * 100) / 100;
-  const dist = p.tratte.reduce((s, t) => s + (Number(t.dist) || 0), 0), lh = Number(p.consumo) || 0, carb = Number(p.carburante) || 0;
+  const dist = Math.round(p.tratte.reduce((s, t) => s + (Number(t.dist) || 0), 0) * 10) / 10, lh = Number(p.consumo) || 0, carb = Number(p.carburante) || 0;
   const litri = (m) => Math.round((m / 60) * lh * 10) / 10;
   const viaggio = litri(minuti), riserva = litri(30), alternato = litri(Number(p.minutiAlternato) || 0);
   const totale = Math.round((viaggio + riserva + alternato) * 10) / 10;
@@ -299,13 +299,14 @@ function applicaPiani(piani, ops) {
 const plurale = (n, uno, molti) => (n === 1 ? uno : molti);
 const radioDi = (p) => (p.com && p.com[0] && p.com[0].nome) || 'Milano Informazioni'; // quasi tutto si dice a Milano Informazioni
 const NOMI_AEROPORTI = { LILY: 'Como', LILN: 'Venegono' };
+const SENZA_MARCHE = 'I-XXXX'; // il piano non ha l'aereo: al posto della marca
 const luogoDi = (icao) => NOMI_AEROPORTI[icao] || icao;
 // Chiamata dopo il decollo: destinatario, mittente, chi sei, quanti a bordo, il giro e il primo riporto (la stessa forma per tutta la radio: destinatario e mittente per primi).
-function ticketPartenza(p) {
-  const n = Number(p.persone) || 1, r = radioDi(p), da = luogoDi(p.da), a = luogoDi(p.a), via = p.tratte.map((t) => t.punto).join(', ');
+function ticketPartenza(p, radio = radioDi(p)) {
+  const n = Number(p.persone) || 1, r = `${radio}, ${p.aereo || SENZA_MARCHE}`, da = luogoDi(p.da), a = luogoDi(p.a), via = p.tratte.map((t) => t.punto).join(', ');
   const primo = p.tratte[0], min = primo ? Math.round(tempoTratta(primo, p.ias)) : 0; // alla radio si dicono minuti interi
-  return { it: `${r}, ${p.aereo}, buongiorno, sono un Cessna 172 idrovolante senza piano di volo, ${n} ${plurale(n, 'persona', 'persone')} a bordo, per un volo ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Attualmente su ${da} riporto ${primo.punto} fra ${min} ${plurale(min, 'primo', 'primi')}.` : ''}`,
-    en: `${r}, ${p.aereo}, good morning, Cessna 172 seaplane, no flight plan, ${n} ${plurale(n, 'person', 'persons')} on board, flight ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Currently at ${da}, estimating ${primo.punto} in ${min} ${plurale(min, 'minute', 'minutes')}.` : ''}` };
+  return { it: `${r}, buongiorno, sono un Cessna 172 idrovolante senza piano di volo, ${n} ${plurale(n, 'persona', 'persone')} a bordo, per un volo ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Attualmente su ${da} riporto ${primo.punto} fra ${min} ${plurale(min, 'primo', 'primi')}.` : ''}`,
+    en: `${r}, good morning, Cessna 172 seaplane, no flight plan, ${n} ${plurale(n, 'person', 'persons')} on board, flight ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Currently at ${da}, estimating ${primo.punto} in ${min} ${plurale(min, 'minute', 'minutes')}.` : ''}` };
 }
 // Scelto l'aereo si parte e si arriva dal suo aeroclub; a Como l'alternato è sempre il Lago di Pusiano, a 7 minuti.
 // Venegono: nessun alternato di partenza, perché non ne ho trovato uno ufficiale (da cercare sull'AIP).
@@ -315,7 +316,8 @@ const CROCIERA_KT = 75, CONSUMO_LH = 33; // litri all'ora, per tutti gli aerei
 const RADIO_CLUB = { Como: { nome: 'Como Radio', freq: '121.005' } };
 // `dati` = la riga dell'aereo in Notion ({ ias, consumo, radio, freq }): velocità, consumo e radio del piano seguono l'aereo scelto. La radio messa da noi porta `aereo: true`, così cambiando aereo si sostituisce e non si accumula.
 function impostaAereoPiano(p, reg, club = clubDiAereo(reg), dati = {}) {
-  const n = { ...p, aereo: reg, ias: Number(dati.ias) || CROCIERA_KT, consumo: Number(dati.consumo) || CONSUMO_LH };
+  const n = { ...p, aereo: reg, ias: p.iasMia ? p.ias : Number(dati.ias) || CROCIERA_KT, // la velocità scritta a mano resta la tua
+    consumo: Number(dati.consumo) || CONSUMO_LH };
   const radio = dati.radio ? { nome: dati.radio, freq: dati.freq || '' } : RADIO_CLUB[club];
   n.com = (p.com || []).filter((c) => !c.aereo && !(radio && c.nome === radio.nome));
   if (radio) n.com = [{ ...radio, aereo: true }, ...n.com];
@@ -340,17 +342,34 @@ function annullaPassaggio(v) {
 }
 
 // Il riporto sul punto i (fine della tratta i); `minuti` = tempo alla tratta dopo. Sull'ultimo punto si chiede di entrare in circuito.
-function ticketPunto(p, i, tempo) {
-  const t = p.tratte[i], prossimo = p.tratte[i + 1], r = radioDi(p), minuti = Math.round(tempo);
+function ticketPunto(p, i, tempo, radio = radioDi(p)) {
+  const t = p.tratte[i], prossimo = p.tratte[i + 1], r = `${radio}, ${p.aereo || SENZA_MARCHE}`, minuti = Math.round(tempo);
+  const piedi = t.quota ? `, ${t.quota} piedi` : '', feet = t.quota ? `, ${t.quota} feet` : '';
   return prossimo
-    ? { it: `${r}, ${p.aereo}, verticale ${t.punto}, ${t.quota} piedi, riporto ${prossimo.punto} fra ${minuti} ${plurale(minuti, 'primo', 'primi')}.`,
-      en: `${r}, ${p.aereo}, over ${t.punto}, ${t.quota} feet, estimating ${prossimo.punto} in ${minuti} ${plurale(minuti, 'minute', 'minutes')}.` }
-    : { it: `${r}, ${p.aereo}, verticale ${t.punto}, ${t.quota} piedi, richiedo ingresso in circuito.`, en: `${r}, ${p.aereo}, over ${t.punto}, ${t.quota} feet, request joining the circuit.` };
+    ? { it: `${r}, verticale ${t.punto}${piedi}, riporto ${prossimo.punto} fra ${minuti} ${plurale(minuti, 'primo', 'primi')}.`,
+      en: `${r}, over ${t.punto}${feet}, estimating ${prossimo.punto} in ${minuti} ${plurale(minuti, 'minute', 'minutes')}.` }
+    : { it: `${r}, verticale ${t.punto}${piedi}, richiedo ingresso in circuito.`, en: `${r}, over ${t.punto}${feet}, request joining the circuit.` };
+}
+
+// ---- Cartine: ognuna porta le «zone» (codici, paesi e punti che copre, separati da virgole, scritti in Notion). Da lì si capisce a quale piano e a quale punto serve.
+const parolePulite = (t) => ` ${String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+const zoneDi = (c) => String(c.zone || '').split(',').map(parolePulite).filter((z) => z.trim().length > 1);
+const nomina = (c, testo) => zoneDi(c).some((z) => testo.includes(z));
+const codiciPiano = (p) => [...new Set([p.da, p.a, ...['arrivo', 'alt1', 'alt2'].map((k) => (p[k] || {}).icao)].map((x) => String(x || '').trim().toUpperCase()).filter((x) => /^[A-Z]{4}$/.test(x) && x !== 'ZZZZ'))];
+function cartePerPiano(carte, p) {
+  const testo = [...codiciPiano(p), ...['arrivo', 'alt1', 'alt2'].map((k) => (p[k] || {}).ubic), ...p.tratte.map((t) => t.punto)].map(parolePulite).join('|');
+  return carte.filter((c) => nomina(c, testo));
+}
+const cartineMancanti = (carte, p) => codiciPiano(p).filter((icao) => !carte.some((c) => c.tipo !== 'Area' && nomina(c, parolePulite(icao))));
+const cartaVecchia = (c, oggi) => !c.edizione || (new Date(oggi) - new Date(c.edizione)) / 864e5 > 365; // più di un anno, o senza data: va confrontata con quella in vigore
+function cartaPerPunto(carte, punto) {
+  const adatte = carte.filter((c) => nomina(c, parolePulite(punto)));
+  return adatte.find((c) => c.tipo !== 'Area') || adatte[0] || null;
 }
 
 if (typeof module !== 'undefined') {
   module.exports = { ATTESA_MS, due, giornoLocale, piuGiorni, giorniTra, quandoDa, giornoDi, nuovoId, Coda,
     LUOGHI, istruttoreRichiesto, pillolaScadenza, meseGriglia, elementiCalendario, applicaOperazioni, ordinaVoli, conOggi, clubDellaRegola, regolaDelClub, volaEntroDelClub, haDC, conDC, senzaDC, istruttoreDi,
     coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, tachValido, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
-    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani };
+    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani, cartePerPiano, cartineMancanti, cartaPerPunto, cartaVecchia };
 }

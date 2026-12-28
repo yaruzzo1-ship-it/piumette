@@ -103,10 +103,20 @@ async function aggiorna() {
 
 // ---- prova senza Notion: aggiungi ?demo all'indirizzo. I dati stanno in memoria.
 let statoDemo = null, logbookDemo = null;
+const carteDemo = [['Area Milano', 'Area', 'LILY, LIMB, Pusiano, Erba, Saronno'], ['Como Idroscalo', 'Aeroporto', 'LILY, Como'], ['Milano Bresso', 'Aeroporto', 'LIMB, Bresso, Punto C']]
+  .map(([nome, tipo, zone], i) => ({ id: `00000000-0000-4000-8000-00000000070${i}`, versione: '1', nome: `${nome} (di prova)`, tipo, zone, edizione: i === 1 ? giornoLocale(new Date()) : '2019-08-23', nota: '' }));
 const pianiDemo = { '00000000-0000-4000-8000-000000000601': { id: '00000000-0000-4000-8000-000000000601', titolo: 'Como, Pusiano, Como', aereo: 'I-SAAB', data: '2026-12-26', da: 'LILY', a: 'LILY', ias: 75, consumo: 33, carburante: 68, minutiAlternato: 0, persone: 2, pilota: '', colore: 'bianco e blu', oraPartenza: '0830', meteo: '', qnh: '', dec: '3',
   mappa: 'https://skyvector.com', com: [{ nome: 'Como Radio', freq: '121.005' }, { nome: 'Milano Informazioni', freq: '124.925' }], nav: [{ nome: 'VOR Saronno', freq: '113.70' }],
   arrivo: { icao: 'LILY', ubic: 'Como, lago', elev: '200 ft', circuito: 'ammaraggio sul lago', piste: 'lago' }, alt1: { icao: '', ubic: '', elev: '', circuito: '', piste: '' }, alt2: { icao: '', ubic: '', elev: '', circuito: '', piste: '' },
-  tratte: [{ punto: 'Pusiano', quota: 2500, rm: '100', dist: '8', tempo: '' }, { punto: 'Erba', quota: 2500, rm: '270', dist: '6', tempo: '' }, { punto: 'Como', quota: 2500, rm: '300', dist: '9', tempo: '' }], note: 'Rientro dal lago' } };
+  tratte: [{ punto: 'Pusiano', quota: 2500, rm: '100', dist: '8', tempo: '', nota: 'Attenzione agli alianti. Tieni il lago a sinistra.' }, { punto: 'Erba', quota: 2500, rm: '270', dist: '6', tempo: '', nota: 'Chiama Alzate 123.565.' }, { punto: 'Como', quota: 2500, rm: '300', dist: '9', tempo: '' }], carte: ['00000000-0000-4000-8000-000000000700', '00000000-0000-4000-8000-000000000701'], note: 'Rientro dal lago' } };
+// Un giro lungo per provare In volo con tanti punti: nomi veri, rotte e miglia approssimate, non per volare.
+pianiDemo['00000000-0000-4000-8000-000000000602'] = { ...pianiDemo['00000000-0000-4000-8000-000000000601'], id: '00000000-0000-4000-8000-000000000602', titolo: 'Giro dei laghi, 26 punti (prova)', carburante: 110, note: '',
+  tratte: [['Cernobbio', 1500, '005', '2', ''], ['Argegno', 1500, '015', '6', ''], ['Bellagio', 2000, '060', '6', 'Prova: nota corta.'], ['Menaggio', 2000, '330', '2', ''], ['Gravedona', 2500, '015', '8', ''],
+    ['Colico', 2500, '100', '3', ''], ['Bellano', 2500, '205', '6', ''], ['Lecco', 2500, '160', '12', 'Prova: una nota più lunga, per vedere come sta su due righe nella tenda.'], ['Pusiano', 2500, '240', '5', ''], ['Erba', 2500, '260', '3', ''],
+    ['Cantù', 2000, '220', '6', ''], ['Saronno', 2000, '205', '8', 'Prova: cambia frequenza.'], ['Tradate', 2000, '310', '7', ''], ['Varese', 2500, '330', '7', ''], ['Gavirate', 2500, '285', '5', ''],
+    ['Laveno', 2500, '310', '6', ''], ['Luino', 2500, '040', '8', ''], ['Cannobio', 3000, '330', '4', ''], ['Verbania', 2500, '215', '10', ''], ['Stresa', 2500, '195', '3', ''],
+    ['Orta', 3000, '225', '7', 'Prova: controlla la quota.'], ['Arona', 2500, '105', '7', ''], ['Sesto Calende', 2000, '115', '4', ''], ['Comabbio', 2000, '040', '3', ''], ['Malnate', 2000, '075', '8', ''],
+    ['Como', 1500, '080', '8', '']].map(([punto, quota, rm, dist, nota]) => ({ punto, quota, rm, dist, tempo: '', nota })) };
 function demo(azione, corpo) {
   const oggi = giornoLocale(new Date());
   if (!statoDemo) {
@@ -153,13 +163,26 @@ function demo(azione, corpo) {
       { titolo: 'Quando', immagini: [{ didascalia: 'Quando: fascia oraria', url: svg('A che ora decolli', [10, 30, 60, 20, 50, 40]) }] }] };
   }
   if (azione === 'meteo') {
-    const giorno = (n, v, r, vis, p, sem) => ({ giorno: piuGiorni(oggi, n), vento: v, raffiche: r, visibilitaKm: vis, pioggiaMm: p, nuvole: 40, semaforo: sem });
-    const previsione = [giorno(0, 6, 10, 8, 0, 'verde'), giorno(1, 9, 16, 7, 0.4, 'giallo'), giorno(2, 14, 26, 10, 2.5, 'rosso'), giorno(3, 5, 9, 20, 0, 'verde'), giorno(4, 4, 8, 20, 0, 'verde')];
-    return { ok: true, previsione: { Como: previsione, Venegono: previsione.map((g) => ({ ...g, vento: g.vento + 2, raffiche: g.raffiche + 3 })) }, metar: [
-      { icao: 'LIMC', nome: 'Milan/Malpensa Arpt, MI, IT', cat: 'MVFR', vento: 'variabile 2 kt', visibilitaKm: 5, nuvole: 'OVC 1400 ft', temp: 8, qnh: 998, raw: 'METAR LIMC 201420Z VRB02KT 5000 BR OVC014 08/07 Q0998 NOSIG', taf: 'TAF LIMC 201100Z 2012/2118 VRB05KT 3000 BR BKN008', ora: '15:20' },
-      { icao: 'LIML', nome: 'Milan/Linate Arpt, MI, IT', cat: 'VFR', vento: '280° 12 kt, raffiche 22', visibilitaKm: 10, nuvole: 'FEW 700 ft, BKN 2500 ft', temp: 9, qnh: 1015, raw: 'METAR LIML 201420Z 28012G22KT CAVOK 09/04 Q1015', taf: '', ora: '15:20' },
-      { icao: 'LIME', nome: 'Bergamo/Orio Al Serio Arpt, BG, IT', cat: 'VFR', vento: '010° 5 kt', visibilitaKm: 10, nuvole: 'SCT 3000 ft', temp: 7, qnh: 1014, raw: 'METAR LIME 201420Z 01005KT 9999 SCT030 07/03 Q1014', taf: 'TAF LIME 201100Z 2012/2118 02006KT 9999 SCT030', ora: '15:20' },
-      { icao: 'LSZA', nome: 'Lugano Arpt, TI, CH', cat: 'MVFR', vento: 'variabile 3 kt', visibilitaKm: 6, nuvole: 'BKN 1800 ft', temp: 6, qnh: 1012, raw: 'METAR LSZA 201420Z VRB03KT 6000 BKN018 06/05 Q1012', taf: 'TAF LSZA 201100Z 2012/2112 VRB03KT 6000 BKN018', ora: '15:20' }] };
+    const giorno = (n, v, r, vis, p, sem, visFonte = 'Windy', note = [], colore = 'verde', kmWindy = vis) => ({ giorno: piuGiorni(oggi, n), vento: v, raffiche: r, visibilitaKm: vis, visibilitaColore: colore, note, pioggiaMm: p, nuvole: 40, semaforo: sem,
+      fonti: { vento: 'MeteoSvizzera', raffiche: 'MeteoSvizzera', pioggia: p ? 'Windy' : 'MeteoSvizzera e Windy', nuvole: 'Windy', visibilita: visFonte },
+      valori: [{ fonte: 'MeteoSvizzera', vento: v, raffiche: r, pioggiaMm: p ? p - 0.5 : 0, nuvole: 25 }, { fonte: 'Windy', vento: v - 1, raffiche: r - 2, pioggiaMm: p, nuvole: 40, visibilitaKm: kmWindy }] });
+    const previsione = [giorno(0, 4, 7, 10, 0, 'verde', 'METAR Lugano Agno', ['Windy: foschia tra le 8 e le 10, fino a 1,8 km. Il METAR di adesso dice di no.'], 'verde', 27), giorno(1, 3, 6, 9, 0, 'giallo', 'Windy', ['Windy: foschia tra le 8 e le 11, fino a 1,1 km.', 'TAF Lugano Agno: 10 km o più tra le 8 e le 13.'], 'giallo'),
+      giorno(2, 14, 26, 10, 2.5, 'rosso'), giorno(3, 4, 9, 1, 0, 'rosso', 'Windy', ['Windy: foschia tra le 8 e le 18, fino a 0,8 km.', 'TAF Lugano Agno: sotto i 5 km tra le 8 e le 12, fino a 0,6 km.'], 'rosso'), giorno(4, 4, 8, 20, 0, 'verde')];
+    return { ok: true, previsione: { Como: previsione, Venegono: previsione }, metar: [
+      { icao: 'LIMC', nome: 'Milano Malpensa', cat: 'MVFR', vento: 'variabile 2 kt', visibilitaKm: 5, fenomeni: 'foschia', nuvole: 'coperto a 1400 ft', temp: 8, qnh: 998, raw: 'METAR LIMC 201420Z VRB02KT 5000 BR OVC014 08/07 Q0998 NOSIG', taf: 'TAF LIMC 201100Z 2012/2118 VRB05KT 5000 BR BKN014 BECMG 2018/2020 1500 BR TEMPO 2102/2108 0300 FG VV001', ora: '15:20',
+        tafIt: [{ quando: 'Da dom 20 13:00 a lun 21 19:00', testo: 'vento variabile 5 kt, visibilità 5 km, foschia, molto nuvoloso a 1400 ft' }, { quando: 'Cambia tra dom 20 19:00 e dom 20 21:00', testo: 'visibilità 1,5 km, foschia' }, { quando: 'A tratti tra lun 21 03:00 e lun 21 09:00', testo: 'visibilità 300 m, nebbia, cielo invisibile, visibilità verticale 100 ft' }] },
+      { icao: 'LIML', nome: 'Milano Linate', cat: 'VFR', vento: '280° 12 kt, raffiche 22', visibilitaKm: 10, fenomeni: '', nuvole: 'nessuna nube significativa', temp: 9, qnh: 1015, raw: 'METAR LIML 201420Z 28012G22KT CAVOK 09/04 Q1015', taf: '', tafIt: [], ora: '15:20' },
+      { icao: 'LSZA', nome: 'Lugano Agno', cat: 'VFR', vento: 'variabile 3 kt', visibilitaKm: 10, fenomeni: '', nuvole: 'nubi sparse a 5000 ft', temp: 6, qnh: 1012, raw: 'METAR LSZA 201420Z VRB03KT 9999 SCT050 06/05 Q1012', taf: 'TAF LSZA 201100Z 2012/2112 VRB03KT 9999 SCT050', ora: '15:20', tafIt: [{ quando: 'Da dom 20 13:00 a lun 21 13:00', testo: 'vento variabile 3 kt, visibilità 10 km o più, nubi sparse a 5000 ft' }] }] };
+  }
+  if (azione === 'cartine') return { ok: true, url: 'https://www.notion.com', cartine: carteDemo };
+  if (azione === 'cartina') { // un PDF inventato di due pagine, fatto con lo stesso strumento dei PDF dell'app
+    const nome = carteDemo.find((c) => c.id === corpo.id).nome, pagine = [1, 2].map((n) => {
+      const f = new Foglio(420, 595); f.testo(24, 40, nome, { f: 'B' }); f.testo(24, 60, `CARTINA DI PROVA, pagina ${n}: non usare per volare`);
+      for (let i = 0; i < 9; i++) { f.linea(24, 90 + i * 55, 396, 90 + i * 55); f.linea(24 + i * 46.5, 90, 24 + i * 46.5, 530); }
+      f.linea(60, 480, 340, 140); f.testo(200, 300, 'Lago di prova'); f.testo(300, 150, 'Punto A'); f.testo(70, 500, 'Punto B');
+      return f;
+    });
+    return { ok: true, dati: btoa(Array.from(pdfDaFogli(pagine), (x) => String.fromCharCode(x)).join('')) };
   }
   if (azione === 'logbook') {
     logbookDemo ||= [{ id: '00000000-0000-4000-8000-000000000501', quando: quandoDa(piuGiorni(oggi, -30), '10:00'), da: 'LILY', a: 'LILY', aereo: 'I-GDRX', modello: 'C-172 IDRO', minuti: 45, ruolo: 'PIC', istruttore: '', decolli: 1, ammaraggi: 1, partenza: '10:00', arrivo: '10:45', nota: '', tachOn: 100, tachOff: 100.45, carburante: 80, otov: 2310.5 },
@@ -191,7 +214,7 @@ function h(tag, attrs = {}, ...figli) {
 }
 // Icone a tratto (i simboli stanno in index.html).
 const icona_ = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-const PENNA = icona_('penna'), CESTINO = icona_('cestino'), NOTA = icona_('nota'), PIU = icona_('piu'), CALENDARIO = icona_('calendario'), SPUNTA = icona_('spunta'), LINK = icona_('link'), ORGANIGRAMMA = icona_('i-organigramma'), VENTO = icona_('i-vento'), OCCHIO = icona_('i-occhio'), PIOGGIA = icona_('i-pioggia'), NUVOLA = icona_('i-nuvola'), AVVISO = icona_('i-avviso'), OMINO = icona_('i-omino'), BANDIERA_IT = icona_('i-bandiera-it'), MAPPA = icona_('i-mappa'), AEREO = icona_('i-aereo'), FRECCIA = icona_('i-freccia'), QUOTA = icona_('i-quota'), BUSSOLA = icona_('i-bussola'), VELOCITA = icona_('i-velocita'), PAUSA = icona_('i-pausa'), INDIETRO = icona_('i-indietro'), OROLOGIO = icona_('i-orologio'), PLAY = icona_('i-play').replace('class="i"', 'class="i pieno"'), SU = icona_('i-su');
+const PENNA = icona_('penna'), CESTINO = icona_('cestino'), NOTA = icona_('nota'), PIU = icona_('piu'), CALENDARIO = icona_('calendario'), SPUNTA = icona_('spunta'), LINK = icona_('link'), ORGANIGRAMMA = icona_('i-organigramma'), VENTO = icona_('i-vento'), OCCHIO = icona_('i-occhio'), PIOGGIA = icona_('i-pioggia'), NUVOLA = icona_('i-nuvola'), AVVISO = icona_('i-avviso'), OMINO = icona_('i-omino'), BANDIERA_IT = icona_('i-bandiera-it'), MAPPA = icona_('i-mappa'), AEREO = icona_('i-aereo'), FRECCIA = icona_('i-freccia'), QUOTA = icona_('i-quota'), BUSSOLA = icona_('i-bussola'), VELOCITA = icona_('i-velocita'), PAUSA = icona_('i-pausa'), INDIETRO = icona_('i-indietro'), RUOTA = icona_('i-ruota'), OROLOGIO = icona_('i-orologio'), PLAY = icona_('i-play').replace('class="i"', 'class="i pieno"'), SU = icona_('i-su');
 const icona = (html) => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; };
 // Una finestra aperta senza dare il fuoco a nessun campo: la tastiera del telefono non deve comparire da sola.
 function apriFinestra(d) {

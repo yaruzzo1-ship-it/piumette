@@ -7,7 +7,8 @@ const SCHEDE = [
   ['peso', 'Peso', '<path d="M10.900 2h2.200v2.600H20v2.200h-6.900v12.400H18v2.300H6v-2.300h4.900V6.800H4V4.600h6.900z"/><path d="M.6 14.300h8.800a4.400 4.400 0 0 1-8.800 0zM14.600 14.300h8.800a4.400 4.400 0 0 1-8.800 0z"/><path fill-rule="evenodd" d="M5 5.500L9 14.500H1zM5 8.900L3 13.300h4zM19 5.500l4 9h-8zM19 8.900l-2 4.400h4z"/>', () => disegnaPeso()],
   ['piuma', 'Piuma', '<path fill-rule="evenodd" d="M21.500 2.500C12.500 2 5.500 6.500 5 15L2 20.700l1.900 1.200L7.300 17.300C16 17.500 22 11.500 21.500 2.500zM16.800 7.400L7.800 16l-.8-.8z"/>', () => disegnaPiuma()],
 ];
-let scheda = SCHEDE.map((s) => s[0]).find((s) => s === location.hash.slice(1)) || carica('scheda', 'volo');
+const inCorso = inVolo.partenza != null && piano.tratte.some((t, i) => inVolo.ato[i] == null); // a metà volo l'app si riapre sul timer, qualunque fosse la scheda
+let scheda = inCorso ? 'piano' : SCHEDE.map((s) => s[0]).find((s) => s === location.hash.slice(1)) || carica('scheda', 'volo');
 
 function disegnaInArrivo(nome) {
   const [, titolo] = SCHEDE.find((s) => s[0] === nome);
@@ -42,7 +43,7 @@ function mostra(nome) {
     icona(`<svg viewBox="0 0 24 24">${d}</svg>`), titolo)));
   if (nome === 'piuma') aggiornaLogbook();
   if (nome === 'meteo') aggiornaMeteo();
-  if (nome === 'piano') aggiornaPiani();
+  if (nome === 'piano') { aggiornaPiani(); aggiornaCartine(); }
   if (['piano', 'peso', 'piuma'].includes(nome)) aggiornaAerei(); // tipo, crociera e radio degli aerei, da Notion
   disegna();
 }
