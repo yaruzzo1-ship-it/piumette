@@ -46,6 +46,12 @@ class Foglio {
     }
     return (s * pt) / 1000;
   }
+  // Quanto la scritta a mano sale sopra e scende sotto la sua riga di base, in punti: serve a non farle toccare le linee.
+  ingombro(t, pt) {
+    let su = 0, giu = 0;
+    for (const ch of String(t)) { const i = (ch === '€' ? 0x80 : ch.charCodeAt(0)) - 32; su = Math.max(su, MANO_PDF.su[i] || 0); giu = Math.max(giu, MANO_PDF.giu[i] || 0); }
+    return { su: (su * pt) / 1000, giu: (giu * pt) / 1000 };
+  }
   linea(x1, y1, x2, y2, sp = 1, col = '0 0 0', tratti = '') { this.c.push(`${tratti ? `[${tratti}] 0 d ` : ''}${col} RG ${sp} w ${x1.toFixed(2)} ${this.y(y1)} m ${x2.toFixed(2)} ${this.y(y2)} l S${tratti ? ' [] 0 d' : ''}`); }
   // Un tratto a penna: più segmenti con gli estremi arrotondati.
   traccia(punti, sp = 1.2, col = '0 0 0') { this.c.push(`1 J 1 j ${col} RG ${sp} w ${punti.map(([x, y], i) => `${x.toFixed(2)} ${this.y(y)} ${i ? 'l' : 'm'}`).join(' ')} S 0 J 0 j`); }
@@ -67,7 +73,8 @@ class Foglio {
   // Scritto «a penna»: lo stesso testo non esce mai identico (inclinazione e altezza cambiano un poco, sempre le stesse per lo stesso testo).
   penna(x, y, t, { pt = 13, c = '0.09 0.19 0.48', al = 's' } = {}) {
     const s = [...String(t)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, Math.round(x * 3 + y * 5));
-    this.testo(x, y + ((s % 5) - 2) * 0.25, t, { f: 'M', pt, c, al, rot: ((s % 7) - 3) * 0.5 });
+    const w = this.larghezza(t, 'M', pt), massimo = w ? Math.min(1.5, (Math.asin(Math.min(1, 0.6 / w)) * 180) / Math.PI) : 0; // una scritta lunga si inclina meno: in fondo non si sposta mai più di 0,6 punti
+    this.testo(x, y + ((s % 5) - 2) * 0.25, t, { f: 'M', pt, c, al, rot: (((s % 7) - 3) / 3) * massimo });
   }
 }
 
@@ -116,7 +123,7 @@ function pdfPiano(p, modello, tipo = '') {
   caselle(81.8, 152.8, 5, 315.1, 'N' + String(Number(p.ias) || 0).padStart(4, '0')); // 15 velocità
   caselle(173.2, 244.0, 5, 315.1, quotaMax ? 'A' + String(Math.round(quotaMax / 100)).padStart(3, '0') : '');
   righe(p.tratte.map((t) => t.punto).join(' '), [267, 315, 52], [58, 329.1, 90], [58, 343.4, 90], [58, 357.6, 90], [58, 372.7, 80]); // rotta
-  caselle(111.7, 168.5, 4, 413.5, icao(p.a)); caselle(227.6, 284.3, 4, 413.5, hhmm(tot.minuti)); // 16 destinazione e EET
+  caselle(111.7, 168.5, 4, 413.5, icao(p.a)); caselle(227.6, 284.3, 4, 413.5, hhmm(tot.generale)); // 16 destinazione e EET
   const alt = (a) => (a && (a.icao || (a.ubic ? 'ZZZZ' : ''))) || '';
   caselle(345.2, 401.9, 4, 413.5, alt(p.alt1)); caselle(462.0, 518.8, 4, 413.5, alt(p.alt2));
   const altn = p.alt1 && !p.alt1.icao && p.alt1.ubic ? 'ALTN/' + p.alt1.ubic : '', dof = /^\d{4}-\d\d-\d\d/.test(p.data || '') ? 'DOF/' + p.data.slice(2, 4) + p.data.slice(5, 7) + p.data.slice(8, 10) : '';

@@ -265,9 +265,10 @@ function totaliPiano(p) {
   const tempi = p.tratte.map((t) => tempoTratta(t, p.ias)), minuti = Math.round(tempi.reduce((s, m) => s + m, 0) * 100) / 100;
   const dist = Math.round(p.tratte.reduce((s, t) => s + (Number(t.dist) || 0), 0) * 10) / 10, lh = Number(p.consumo) || 0, carb = Number(p.carburante) || 0;
   const litri = (m) => Math.round((m / 60) * lh * 10) / 10;
-  const viaggio = litri(minuti), riserva = litri(30), alternato = litri(Number(p.minutiAlternato) || 0);
+  const generale = Math.round((minuti + (Number(p.minutiExtra) || 0)) * 100) / 100; // il tempo di volo con i minuti in più (circuiti, touch and go)
+  const viaggio = litri(generale), riserva = litri(30), alternato = litri(Number(p.minutiAlternato) || 0);
   const totale = Math.round((viaggio + riserva + alternato) * 10) / 10;
-  return { tempi, minuti, dist, viaggio, riserva, alternato, totale, autonomiaMin: lh ? Math.round((litriUtili(carb) / lh) * 60) : 0, sufficiente: litriUtili(carb) >= totale };
+  return { tempi, minuti, generale, dist, viaggio, riserva, alternato, totale, autonomiaMin: lh ? Math.round((litriUtili(carb) / lh) * 60) : 0, sufficiente: litriUtili(carb) >= totale };
 }
 
 // ETO previsti dalla partenza (ms) e R ETO rivisti dopo ogni passaggio: ato[i] = istante in cui sei passato sul punto i.
@@ -298,7 +299,7 @@ function applicaPiani(piani, ops) {
 
 const plurale = (n, uno, molti) => (n === 1 ? uno : molti);
 const radioDi = (p) => (p.com && p.com[0] && p.com[0].nome) || 'Milano Informazioni'; // quasi tutto si dice a Milano Informazioni
-const NOMI_AEROPORTI = { LILY: 'Como', LILN: 'Venegono' };
+const NOMI_AEROPORTI = { LILY: 'Como', LILN: 'Venegono', LILE: 'Biella', LIMB: 'Bresso' };
 const SENZA_MARCHE = 'I-XXXX'; // il piano non ha l'aereo: al posto della marca
 const luogoDi = (icao) => NOMI_AEROPORTI[icao] || icao;
 // Chiamata dopo il decollo: destinatario, mittente, chi sei, quanti a bordo, il giro e il primo riporto (la stessa forma per tutta la radio: destinatario e mittente per primi).
@@ -308,9 +309,18 @@ function ticketPartenza(p, radio = radioDi(p)) {
   return { it: `${r}, buongiorno, sono un Cessna 172 idrovolante senza piano di volo, ${n} ${plurale(n, 'persona', 'persone')} a bordo, per un volo ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Attualmente su ${da} riporto ${primo.punto} fra ${min} ${plurale(min, 'primo', 'primi')}.` : ''}`,
     en: `${r}, good morning, Cessna 172 seaplane, no flight plan, ${n} ${plurale(n, 'person', 'persons')} on board, flight ${da}-${a}${via ? ' via ' + via : ''}.${primo ? ` Currently at ${da}, estimating ${primo.punto} in ${min} ${plurale(min, 'minute', 'minutes')}.` : ''}` };
 }
-// Scelto l'aereo si parte e si arriva dal suo aeroclub; a Como l'alternato è sempre il Lago di Pusiano, a 7 minuti.
+// Le frequenze dei VOR usati nei piani: scritto il nome in NAV, la frequenza si riempie da sola se è vuota. Se una cambia, si corregge qui.
+const VOR = { Saronno: '113.70', Malpensa: '113.35', Linate: '112.25', Biella: '116.10', Trezzo: '117.25', Bergamo: '114.95', Voghera: '110.45', Aosta: '109.25' };
+const freqVor = (nome) => VOR[Object.keys(VOR).find((k) => String(nome || '').toLowerCase().includes(k.toLowerCase()))] || '';
+// Scelto l'aereo si parte e si arriva dal suo aeroclub. Se si parte o si arriva a Como il primo alternato è sempre il Lago di Pusiano.
+// I minuti all'alternato sono sempre stimati almeno 45, per stare larghi: vale anche per i piani salvati prima.
 // Venegono: nessun alternato di partenza, perché non ne ho trovato uno ufficiale (da cercare sull'AIP).
-const ALTERNATO_COMO = { ubic: 'Lago di Pusiano', minuti: 7 };
+const ALTERNATO_COMO = { ubic: 'Lago di Pusiano', elev: '847 ft' }, MINUTI_ALTERNATO = 45;
+function conAlternato(p) {
+  const vuoto = !p.alt1 || (!p.alt1.ubic && !p.alt1.icao), codice = (v) => String(v || '').trim().toUpperCase(), da = codice(p.da), a = codice(p.a); // «lily» vale LILY
+  return { ...p, da, a, minutiAlternato: Math.max(MINUTI_ALTERNATO, Number(p.minutiAlternato) || 0),
+    alt1: vuoto && [da, a].includes(AEROPORTI.Como) ? { ...p.alt1, ...ALTERNATO_COMO } : p.alt1 };
+}
 // Valori di partenza finché il database «Aerei» di Notion non li dà: 75 kt per tutti; la radio è quella dell'aeroclub (Venegono: frequenza non nota, si scrive in Notion).
 const CROCIERA_KT = 75, CONSUMO_LH = 33; // litri all'ora, per tutti gli aerei
 const RADIO_CLUB = { Como: { nome: 'Como Radio', freq: '121.005' } };
@@ -321,12 +331,11 @@ function impostaAereoPiano(p, reg, club = clubDiAereo(reg), dati = {}) {
   const radio = dati.radio ? { nome: dati.radio, freq: dati.freq || '' } : RADIO_CLUB[club];
   n.com = (p.com || []).filter((c) => !c.aereo && !(radio && c.nome === radio.nome));
   if (radio) n.com = [{ ...radio, aereo: true }, ...n.com];
-  if (!club) return n;
+  if (!club) return conAlternato(n);
   n.da = n.a = AEROPORTI[club];
   const automatico = p.alt1 && p.alt1.ubic === ALTERNATO_COMO.ubic;
-  if (club === 'Como' && (!p.alt1 || (!p.alt1.ubic && !p.alt1.icao)) && !Number(p.minutiAlternato)) { n.alt1 = { ...p.alt1, ubic: ALTERNATO_COMO.ubic }; n.minutiAlternato = ALTERNATO_COMO.minuti; }
-  if (club !== 'Como' && automatico) { n.alt1 = { ...p.alt1, ubic: '' }; n.minutiAlternato = 0; }
-  return n;
+  if (club !== 'Como' && automatico) n.alt1 = { ...p.alt1, ubic: '', elev: '' };
+  return conAlternato(n);
 }
 
 // Il volo in corso (v): ogni passaggio avvia il timer della tratta dopo e si può annullare, uno alla volta (storia).
@@ -371,5 +380,5 @@ if (typeof module !== 'undefined') {
   module.exports = { ATTESA_MS, due, giornoLocale, piuGiorni, giorniTra, quandoDa, giornoDi, nuovoId, Coda,
     LUOGHI, istruttoreRichiesto, pillolaScadenza, meseGriglia, elementiCalendario, applicaOperazioni, ordinaVoli, conOggi, clubDellaRegola, regolaDelClub, volaEntroDelClub, haDC, conDC, senzaDC, istruttoreDi,
     coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, tachValido, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
-    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani, cartePerPiano, cartineMancanti, cartaPerPunto, cartaVecchia };
+    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, conAlternato, freqVor, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani, cartePerPiano, cartineMancanti, cartaPerPunto, cartaVecchia };
 }

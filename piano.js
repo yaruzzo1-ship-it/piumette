@@ -1,7 +1,7 @@
 // Scheda Piano: il cosciale (dal modello cartaceo), i piani salvati su Notion, il piano di volo in PDF e la guida durante il volo
 // con timer e frasi per la radio. Il piano aperto e il volo in corso restano sul telefono: in volo non serve la rete.
 let piani = carica('piani', null); // i piani salvati (elenco)
-let piano = carica('piano', null) || pianoVuoto();
+let piano = conAlternato(carica('piano', null) || pianoVuoto());
 const VOLO_VUOTO = () => ({ partenza: null, ato: [], fine: null, restante: null, ultimo: null, storia: [], com: 0, nav: 0 }); // com e nav: la frequenza in uso
 let inVolo = { ...VOLO_VUOTO(), ...carica('inVolo', {}) };
 let modoPiano = inVolo.partenza != null ? 'volo' : 'prepara'; // se l'app si riapre a metà volo si torna al volo
@@ -9,7 +9,7 @@ let totaliEl = null, avvisato = null, campiMinuti = [];
 
 function pianoVuoto() {
   const aer = { icao: '', ubic: '', elev: '', circuito: '', piste: '' }, s = typeof vista === 'function' ? vista() : null;
-  return { id: nuovoId(), titolo: '', aereo: '', data: giornoLocale(new Date()), da: 'LILY', a: 'LILY', ias: CROCIERA_KT, consumo: CONSUMO_LH, carburante: 0, minutiAlternato: 0, persone: 1,
+  return { id: nuovoId(), titolo: '', aereo: '', data: giornoLocale(new Date()), da: 'LILY', a: 'LILY', ias: CROCIERA_KT, consumo: CONSUMO_LH, carburante: 0, minutiAlternato: 0, minutiExtra: '', persone: 1,
     pilota: carica('pilota', '') || (s && s.pilota) || '', colore: '', oraPartenza: '', meteo: '', qnh: '', dec: '', mappa: '', com: [{ nome: 'Milano Informazioni', freq: '' }], nav: [],
     arrivo: { ...aer }, alt1: { ...aer }, alt2: { ...aer }, tratte: [], carte: [], note: '' };
 }
@@ -34,11 +34,11 @@ async function aggiornaPiani() {
 
 async function apriPiano(id) {
   inVolo = VOLO_VUOTO(); tieniVolo();
-  if (!id) { piano = pianoVuoto(); tieni(); return disegnaPiano(); }
+  if (!id) { piano = conAlternato(pianoVuoto()); tieni(); return disegnaPiano(); }
   try {
     const r = await api('piano', { id });
     if (!r.ok) return mostraErrore('Non riesco ad aprire il piano: ' + r.errore, true);
-    piano = { ...pianoVuoto(), ...r.piano, id };
+    piano = conAlternato({ ...pianoVuoto(), ...r.piano, id });
     tieni(); disegnaPiano(); scaricaCartePiano();
   } catch (err) { mostraErrore('Per aprire un piano salvato serve la rete: quello che hai già aperto resta qui.', true); }
 }
@@ -81,10 +81,12 @@ function tabellaCoppie(titolo, chiave, nomeNuovo) {
   const righe = piano[chiave];
   return h('div', { class: 'tabella' }, h('h3', {}, titolo),
     righe.length ? h('div', { class: 'tab-riga tab-testa' }, h('span', {}, 'Nome'), h('span', {}, 'Frequenza'), h('span')) : null,
-    righe.map((r, i) => h('div', { class: 'tab-riga' },
-      h('input', { value: r.nome, 'aria-label': `${titolo} ${i + 1}, nome`, oninput: (e) => { r.nome = e.target.value; tieni(); } }),
-      h('input', { value: r.freq, inputmode: 'decimal', 'aria-label': `${titolo} ${i + 1}, frequenza`, oninput: (e) => { r.freq = e.target.value.replace(',', '.'); tieni(); } }),
-      h('button', { type: 'button', class: 'icona-tasto piccolo cestino', 'aria-label': `Togli ${r.nome || titolo + ' ' + (i + 1)}`, onclick: () => { righe.splice(i, 1); tieni(); disegnaPiano(); } }, icona(CESTINO)))),
+    righe.map((r, i) => {
+      const freq = h('input', { value: r.freq, inputmode: 'decimal', 'aria-label': `${titolo} ${i + 1}, frequenza`, oninput: (e) => { r.freq = e.target.value.replace(',', '.'); tieni(); } });
+      return h('div', { class: 'tab-riga' },
+      h('input', { value: r.nome, 'aria-label': `${titolo} ${i + 1}, nome`, oninput: (e) => { r.nome = e.target.value; if (chiave === 'nav' && !r.freq) freq.value = r.freq = freqVor(r.nome); tieni(); } }),
+      freq,
+      h('button', { type: 'button', class: 'icona-tasto piccolo cestino', 'aria-label': `Togli ${r.nome || titolo + ' ' + (i + 1)}`, onclick: () => { righe.splice(i, 1); tieni(); disegnaPiano(); } }, icona(CESTINO))); }),
     h('button', { type: 'button', class: 'secondario', onclick: () => { righe.push({ nome: nomeNuovo, freq: '' }); tieni(); disegnaPiano(); } }, icona(PIU), `Aggiungi a ${titolo}`));
 }
 
@@ -103,7 +105,7 @@ function rigaTratta(t, i) {
       h('div', { class: 'campi' }, h('label', {}, `Punto ${i + 1}`, h('input', { value: t.punto, oninput: (e) => { t.punto = e.target.value; tieni(); } })),
         h('button', { type: 'button', class: 'icona-tasto piccolo cestino', style: 'align-self:end', 'aria-label': `Togli ${t.punto || 'il punto ' + (i + 1)}`, onclick: () => { piano.tratte.splice(i, 1); tieni(); disegnaPiano(); } }, icona(CESTINO))),
       h('div', { class: 'campi quattro' }, num('quota', QUOTA, 'Quota ft'), num('rm', BUSSOLA, 'RM'), num('dist', VELOCITA, 'Miglia'), h('label', {}, et(OROLOGIO, 'Minuti'), minuti)),
-      h('label', {}, 'Nota su questo punto', h('input', { value: t.nota ?? '', maxlength: 200, oninput: (e) => { t.nota = e.target.value; tieni(); } }))));
+      h('label', {}, 'Note per il cosciale', h('textarea', { class: 'nota-lunga', rows: 3, maxlength: 600, placeholder: 'VOR Trezzo (117.25) 333° OUT, 153° IN', oninput: (e) => { t.nota = e.target.value; tieni(); } }, t.nota ?? ''))));
 }
 
 function aggiornaTotali() {
@@ -111,7 +113,7 @@ function aggiornaTotali() {
   campiMinuti.forEach(([el, tr]) => { el.placeholder = String(tempoTratta({ dist: tr.dist }, piano.ias) || ''); }); // lo stimato segue miglia e velocità; quello scritto a mano resta
   const t = totaliPiano(piano);
   totaliEl.replaceChildren(
-    h('p', { class: 'meta' }, `Distanza ${virgola(t.dist)} miglia, tempo ${oreMinuti(Math.round(t.minuti))}.`),
+    h('p', { class: 'meta' }, `Distanza ${virgola(t.dist)} miglia, tempo ${oreMinuti(Math.round(t.minuti))}${t.generale > t.minuti ? `, con i minuti in più ${oreMinuti(Math.round(t.generale))}` : ''}.`),
     h('p', { class: 'meta' }, `Carburante: viaggio ${virgola(t.viaggio)} L, riserva 30 minuti ${virgola(t.riserva)} L, alternato ${virgola(t.alternato)} L, in tutto ${virgola(t.totale)} L.`),
     h('div', { class: 'verdetto ' + (t.sufficiente ? 'si' : 'no'), role: 'status' }, icona(t.sufficiente ? SPUNTA : AVVISO),
       h('div', {}, h('strong', {}, t.sufficiente ? 'Carburante sufficiente' : 'Carburante non sufficiente'), h('div', {}, `A bordo ${virgola(Number(piano.carburante) || 0)} L (${NON_PESCABILI} non pescabili): autonomia ${oreMinuti(t.autonomiaMin)}.`))));
@@ -134,7 +136,8 @@ async function scaricaPdf() { // il piano ENAV si scrive sopra il modulo: se il 
     scaricaFile(pdfPiano(piano, new Uint8Array(await r.arrayBuffer()), tipoAereo(piano.aereo)), `${nomeFile(piano.titolo)}-ENAV.pdf`);
   } catch (e) { mostraErrore('Non riesco a preparare il piano di volo ENAV: ' + e.message, true); }
 }
-const scaricaCosciale = () => scaricaFile(pdfCosciale(piano, tipoAereo(piano.aereo)), `${nomeFile(piano.titolo)}-cosciale.pdf`);
+const scaricaCosciale = () => scaricaFile(pdfCosciale(piano, tipoAereo(piano.aereo) || piano.tipo || '', (PESI[piano.aereo] || {}).modello || ''), `${nomeFile(piano.titolo)}-cosciale.pdf`);
+const scaricaVuoto = () => scaricaFile(pdfCoscialeVuoto(), 'cosciale-vuoto.pdf');
 
 function fissaPiano() {
   if (!piano.titolo.trim()) return mostraErrore('Scrivi un titolo per il piano.', true);
@@ -145,7 +148,7 @@ function fissaPiano() {
 async function eliminaPiano(p = piano) {
   if (!(await confermaEliminazione(`Elimino il piano «${p.titolo}»? Si recupera dal cestino di Notion.`))) return;
   accoda('eliminaPiano', { id: p.id }, `piano «${p.titolo}» eliminato`);
-  if (p.id === piano.id) { piano = pianoVuoto(); inVolo = VOLO_VUOTO(); tieniVolo(); tieni(); }
+  if (p.id === piano.id) { piano = conAlternato(pianoVuoto()); inVolo = VOLO_VUOTO(); tieniVolo(); tieni(); }
   disegnaPiano();
 }
 
@@ -168,10 +171,11 @@ function disegnaPrepara() {
       h('div', { class: 'campi' }, campo('Partenza (UTC)', 'oraPartenza', { placeholder: '0830', inputmode: 'numeric' }), campo('Persone a bordo', 'persone', { inputmode: 'numeric' })),
       h('div', { class: 'campi' }, campo('Carburante a bordo (L)', 'carburante', { inputmode: 'decimal' }), campo('QNH', 'qnh', { inputmode: 'decimal' })),
       campo('Meteo', 'meteo')),
-    gruppo('Radio e conti dell\'app', 'Non finiscono sui fogli: servono per i calcoli e per le frasi alla radio.',
+    gruppo('Radio e conti dell\'app', 'Consumo e minuti fanno il calcolo dei consumi del cosciale; le frequenze servono anche per le frasi alla radio.',
       h('div', { class: 'campi' }, campo('Consumo (L/h)', 'consumo', { inputmode: 'decimal' }), campo('Minuti all\'alternato', 'minutiAlternato', { inputmode: 'decimal' })),
+      campo('Minuti in più (circuiti, touch and go)', 'minutiExtra', { inputmode: 'decimal' }),
       tabellaCoppie('COM', 'com', 'Milano Informazioni')),
-    gruppo('Tratte', 'I minuti in grigio si calcolano da miglia e velocità di crociera, arrotondati al minuto. Se li scrivi tu, valgono i tuoi (7,5 è 7 minuti e 30 secondi); cancellandoli tornano quelli calcolati.',
+    gruppo('Tratte', 'I minuti in grigio si calcolano da miglia e velocità di crociera, arrotondati al minuto. Se li scrivi tu, valgono i tuoi (7,5 è 7 minuti e 30 secondi); cancellandoli tornano quelli calcolati. Le note di ogni punto si stampano in fondo al cosciale, a capo come le scrivi: VOR, rotta, attenzioni.',
       campo('Velocità di crociera (kt)', 'ias', { inputmode: 'decimal' }),
       piano.tratte.map(rigaTratta),
       h('button', { type: 'button', class: 'secondario', onclick: () => { piano.tratte.push({ punto: '', quota: piano.tratte.at(-1)?.quota ?? '', rm: '', dist: '', tempo: '', nota: '' }); tieni(); disegnaPiano(); } }, icona(PIU), 'Aggiungi un punto'),
@@ -183,9 +187,10 @@ function disegnaPrepara() {
       campiAeroporto('Aeroporto di arrivo', 'arrivo'), campiAeroporto('Primo alternato', 'alt1'), campiAeroporto('Secondo alternato', 'alt2'),
       h('a', { class: 'link', href: urlMappa(), target: '_blank', rel: 'noopener', style: 'margin-top:12px' }, icona(MAPPA), 'Apri la mappa su SkyVector'),
       h('label', {}, 'Link del percorso su SkyVector (facoltativo)', h('input', { value: piano.mappa, inputmode: 'url', autocapitalize: 'none', oninput: (e) => { piano.mappa = e.target.value.trim(); tieni(); } })),
-      h('label', {}, 'Note', h('textarea', { rows: 2, maxlength: 2000, oninput: (e) => { piano.note = e.target.value; tieni(); adattaNota(e.target); } }, piano.note))),
+      h('label', {}, 'Note generali, per ultime sul cosciale', h('textarea', { class: 'nota-lunga', rows: 6, maxlength: 2000, oninput: (e) => { piano.note = e.target.value; tieni(); } }, piano.note))),
     h('button', { type: 'button', class: 'grande conferma', onclick: fissaPiano }, icona(SPUNTA), 'Fissa il piano'),
     h('div', { class: 'campi' }, h('button', { type: 'button', class: 'secondario', onclick: scaricaPdf }, 'Piano di volo ENAV (PDF)'), h('button', { type: 'button', class: 'secondario', onclick: scaricaCosciale }, 'Cosciale (PDF)')),
+    h('button', { type: 'button', class: 'secondario', onclick: scaricaVuoto }, 'Cosciale vuoto (PDF)'),
     (salvati || []).some((p) => p.id === piano.id) ? h('button', { type: 'button', class: 'secondario elimina', onclick: () => eliminaPiano() }, icona(CESTINO), 'Elimina il piano') : null];
 }
 
