@@ -36,8 +36,8 @@ function profiloAereo(a, v) {
   return icona(`<svg class="profilo" data-club="${clubDiAereo(peso.aereo) || 'Como'}" viewBox="0 0 360 190" role="img" aria-label="Aeroplano visto di lato: davanti carburante e piloti, dietro passeggero e bagagli, in coda i bagagli dell'area 2">
     <rect class="zona-r"${dc(cDavanti)} x="52" y="46" width="84" height="42" rx="8"/><rect class="zona-r"${dc(cDietro)} x="140" y="46" width="80" height="42" rx="8"/><rect class="zona-r" x="258" y="42" width="54" height="34" rx="8"/>
     <path class="corpo" d="M40 70C40 55 70 46 110 46L250 50L316 36L332 36L324 72L250 84L110 88C70 88 40 85 40 70Z" fill-opacity=".12"/>
-    <path class="corpo" d="M302 38L314 12L332 12L330 38Z"/><path class="ala" d="M82 36H214"/><path class="ala" d="M120 36L110 60M178 36L190 52"/><path class="elica" d="M34 52V88"/>
-    ${galleggianti ? '<path class="corpo" d="M64 104H214Q234 104 240 111Q234 118 214 118H78Q60 118 64 104Z"/><path class="ala" d="M104 88L100 104M190 88L194 104"/>' : '<circle class="ruota" cx="140" cy="104" r="9"/><path class="ala" d="M140 88V95"/>'}
+    <path class="corpo" d="M302 38L314 12L332 12L330 38Z"/><path class="trave" d="M82 36H214"/><path class="trave" d="M120 36L110 60M178 36L190 52"/><path class="elica" d="M34 52V88"/>
+    ${galleggianti ? '<path class="corpo" d="M64 104H214Q234 104 240 111Q234 118 214 118H78Q60 118 64 104Z"/><path class="trave" d="M104 88L100 104M190 88L194 104"/>' : '<circle class="ruota" cx="140" cy="104" r="9"/><path class="trave" d="M140 88V95"/>'}
     ${riga(30, ['Carburante ' + val('carb') + ' L', 'Piloti ' + val('pilota') + ' kg'])}${riga(140, ['Dietro ' + val('pax') + ' kg', 'Bagagli 1: ' + val('bag1') + ' kg'])}${riga(252, ['Bagagli 2:', val('bag2') + ' kg'])}</svg>`);
 }
 
