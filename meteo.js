@@ -15,7 +15,7 @@ async function aggiornaMeteo() {
 const GIUDIZIO = { verde: 'Buono', giallo: 'Attenzione', rosso: 'Sconsigliato' };
 const CATEGORIA = { VFR: 'verde', MVFR: 'giallo', IFR: 'rosso', LIFR: 'rosso' };
 // Siti di meteo e webcam (si aprono fuori dall'app).
-const SITI_METEO = [['3B Meteo', 'https://www.3bmeteo.com/meteo/como'], ['MeteoSvizzera', 'https://search.ch/meteo/como'], ['Windy', 'https://www.windy.com/45.808/9.090?45.808,9.090,10'],
+const SITI_METEO = [['3B Meteo', 'https://www.3bmeteo.com/meteo/como'], ['MeteoSwiss', 'https://search.ch/meteo/como'], ['Windy', 'https://www.windy.com/45.808/9.090?45.808,9.090,10'],
   ['Webcam Como', 'https://www.windy.com/45.808/9.090?webcams,45.808,9.090,11'], ['Webcam Venegono', 'https://www.windy.com/45.741/8.890?webcams,45.741,8.890,11']];
 
 // La pagina di 3B Meteo di quel giorno: l'app non ne legge i dati (le loro condizioni lo vietano), te la apre.
@@ -76,9 +76,9 @@ function disegnaMeteo() {
       h('button', { type: 'button', onclick: aggiornaMeteo }, 'Aggiorna')),
     meteo ? [...Object.entries(meteo.previsione).map(([club, giorni]) => h('div', { class: 'parte', 'data-club': club }, h('h2', {}, `Previsione ${club}`), giorni.map((g) => giornoMeteo(g, club)))),
       fisarmonica({ class: 'fonti-meteo' }, h('h3', {}, 'Da dove leggo i dati'), [
-        ['MeteoSvizzera', 'vento, raffiche, pioggia e nuvole (modello ICON-CH).'], ['Windy', 'le stesse misure e la visibilità (ECMWF, il modello che Windy mostra).'],
+        ['MeteoSwiss', 'vento, raffiche, pioggia e nuvole (modello ICON-CH).'], ['Windy', 'le stesse misure e la visibilità (ECMWF, il modello che Windy mostra).'],
         ['METAR e TAF', 'visibilità di adesso e delle prossime ore, da Lugano e Malpensa (aviationweather.gov).'], ['3B Meteo', 'non permette alle app di leggere i suoi dati: apri la pagina del giorno dal suo tasto.'],
-        ['Come arrivano', 'MeteoSvizzera e Windy da Open-Meteo, che ripubblica i loro dati aperti.'], ['Se non concordano', 'vale il valore più alto, il più prudente. Il rosso per la visibilità vuole due fonti d\'accordo.']]
+        ['Come arrivano', 'MeteoSwiss e Windy da Open-Meteo, che ripubblica i loro dati aperti.'], ['Se non concordano', 'vale il valore più alto, il più prudente. Il rosso per la visibilità vuole due fonti d\'accordo.']]
         .map(([nome, cosa]) => piega([h('strong', {}, nome), h('br'), cosa]))),
       h('div', { class: 'parte' }, h('h2', {}, 'METAR e TAF vicini'), meteo.metar.map(cartaStazione))]
       : h('p', { class: 'tenue' }, config().url ? 'Carico il meteo…' : 'Collega lo script nelle impostazioni.'));

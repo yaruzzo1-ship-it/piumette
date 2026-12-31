@@ -164,8 +164,8 @@ function demo(azione, corpo) {
   }
   if (azione === 'meteo') {
     const giorno = (n, v, r, vis, p, sem, visFonte = 'Windy', note = [], colore = 'verde', kmWindy = vis) => ({ giorno: piuGiorni(oggi, n), vento: v, raffiche: r, visibilitaKm: vis, visibilitaColore: colore, note, pioggiaMm: p, nuvole: 40, semaforo: sem,
-      fonti: { vento: 'MeteoSvizzera', raffiche: 'MeteoSvizzera', pioggia: p ? 'Windy' : 'MeteoSvizzera e Windy', nuvole: 'Windy', visibilita: visFonte },
-      valori: [{ fonte: 'MeteoSvizzera', vento: v, raffiche: r, pioggiaMm: p ? p - 0.5 : 0, nuvole: 25 }, { fonte: 'Windy', vento: v - 1, raffiche: r - 2, pioggiaMm: p, nuvole: 40, visibilitaKm: kmWindy }] });
+      fonti: { vento: 'MeteoSwiss', raffiche: 'MeteoSwiss', pioggia: p ? 'Windy' : 'MeteoSwiss e Windy', nuvole: 'Windy', visibilita: visFonte },
+      valori: [{ fonte: 'MeteoSwiss', vento: v, raffiche: r, pioggiaMm: p ? p - 0.5 : 0, nuvole: 25 }, { fonte: 'Windy', vento: v - 1, raffiche: r - 2, pioggiaMm: p, nuvole: 40, visibilitaKm: kmWindy }] });
     const previsione = [giorno(0, 4, 7, 10, 0, 'verde', 'METAR Lugano Agno', ['Windy: foschia tra le 8 e le 10, fino a 1,8 km. Il METAR di adesso dice di no.'], 'verde', 27), giorno(1, 3, 6, 9, 0, 'giallo', 'Windy', ['Windy: foschia tra le 8 e le 11, fino a 1,1 km.', 'TAF Lugano Agno: 10 km o più tra le 8 e le 13.'], 'giallo'),
       giorno(2, 14, 26, 10, 2.5, 'rosso'), giorno(3, 4, 9, 1, 0, 'rosso', 'Windy', ['Windy: foschia tra le 8 e le 18, fino a 0,8 km.', 'TAF Lugano Agno: sotto i 5 km tra le 8 e le 12, fino a 0,6 km.'], 'rosso'), giorno(4, 4, 8, 20, 0, 'verde')];
     return { ok: true, previsione: { Como: previsione, Venegono: previsione }, metar: [

@@ -1,6 +1,6 @@
 // Scheda Volo: scadenze per aeroclub, calendario, voli da organizzare e scadenze di volo.
 // Ogni modifica passa da accoda() (30 secondi per annullare), come in Nodino e Allorino.
-const FLIGHT_LOGGER = 'intent://app.flightlogger.net/a/acc#Intent;scheme=https;package=com.microsoft.emmx;S.browser_fallback_url=https%3A%2F%2Fapp.flightlogger.net%2Fa%2Facc;end';
+const FLIGHT_LOGGER = 'intent://app.flightlogger.net/a/acc/bookings/overview#Intent;scheme=https;package=com.microsoft.emmx;S.browser_fallback_url=https%3A%2F%2Fapp.flightlogger.net%2Fa%2Facc%2Fbookings%2Foverview;end';
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const SETTIMANA = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 const SOGLIA_ROSSA = 7; // un documento o un volo mensile con meno di una settimana è rosso

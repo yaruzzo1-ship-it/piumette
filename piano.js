@@ -129,13 +129,15 @@ function scaricaFile(bytes, nome) { // parte il download di un PDF vero (niente 
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 const nomeFile = (testo) => (testo || 'piano').replace(/[^\w-]+/g, '-');
-async function scaricaPdf() { // il piano ENAV si scrive sopra il modulo: se il file del modulo non c'è (offline e non ancora scaricato) lo dico
+async function scaricaEnav(nome, riempi) { // il piano ENAV si scrive sopra il modulo: se il file del modulo non c'è (offline e non ancora scaricato) lo dico
   try {
     const r = await fetch('modello-fpl.pdf');
     if (!r.ok) throw new Error('modello-fpl.pdf non trovato');
-    scaricaFile(pdfPiano(piano, new Uint8Array(await r.arrayBuffer()), tipoAereo(piano.aereo)), `${nomeFile(piano.titolo)}-ENAV.pdf`);
+    scaricaFile(riempi(new Uint8Array(await r.arrayBuffer())), nome);
   } catch (e) { mostraErrore('Non riesco a preparare il piano di volo ENAV: ' + e.message, true); }
 }
+const scaricaPdf = () => scaricaEnav(`${nomeFile(piano.titolo)}-ENAV.pdf`, (modulo) => pdfPiano(piano, modulo, tipoAereo(piano.aereo)));
+const scaricaEnavVuoto = () => scaricaEnav('flight-plan-vuoto.pdf', (modulo) => modulo); // il modulo ufficiale, così com'è
 const scaricaCosciale = () => scaricaFile(pdfCosciale(piano, tipoAereo(piano.aereo) || piano.tipo || '', (PESI[piano.aereo] || {}).modello || ''), `${nomeFile(piano.titolo)}-cosciale.pdf`);
 const scaricaVuoto = () => scaricaFile(pdfCoscialeVuoto(), 'cosciale-vuoto.pdf');
 
@@ -190,7 +192,7 @@ function disegnaPrepara() {
       h('label', {}, 'Note generali, per ultime sul cosciale', h('textarea', { class: 'nota-lunga', rows: 6, maxlength: 2000, oninput: (e) => { piano.note = e.target.value; tieni(); } }, piano.note))),
     h('button', { type: 'button', class: 'grande conferma', onclick: fissaPiano }, icona(SPUNTA), 'Fissa il piano'),
     h('div', { class: 'campi' }, h('button', { type: 'button', class: 'secondario', onclick: scaricaPdf }, 'Piano di volo ENAV (PDF)'), h('button', { type: 'button', class: 'secondario', onclick: scaricaCosciale }, 'Cosciale (PDF)')),
-    h('button', { type: 'button', class: 'secondario', onclick: scaricaVuoto }, 'Cosciale vuoto (PDF)'),
+    h('div', { class: 'campi' }, h('button', { type: 'button', class: 'secondario', onclick: scaricaEnavVuoto }, 'Flight plan vuoto (PDF)'), h('button', { type: 'button', class: 'secondario', onclick: scaricaVuoto }, 'Cosciale vuoto (PDF)')),
     (salvati || []).some((p) => p.id === piano.id) ? h('button', { type: 'button', class: 'secondario elimina', onclick: () => eliminaPiano() }, icona(CESTINO), 'Elimina il piano') : null];
 }
 
