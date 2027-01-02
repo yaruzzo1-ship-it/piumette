@@ -46,7 +46,7 @@
   #errore span { flex: 1; min-width: 0; }
 
   /* schede in basso: un colore ciascuna */
-  nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 14px 14px; background: var(--sfondo); border-top: 1px solid var(--bordo); }
+  nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 8px 14px 14px; background: var(--sfondo); border-top: 1px solid var(--bordo); }
   nav button { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 6px; min-height: 58px; font-size: 13px; font-weight: 600; border: 2px solid var(--a); border-radius: 12px; }
   nav button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   nav button[aria-current="page"] { background: var(--a); color: var(--su); }
@@ -194,7 +194,7 @@
   .riga.fatta .testo > .titolo, .riga.fatta .testo > .meta { text-decoration: line-through; color: var(--tenue); }
   .tendine { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
   .tendine button { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 52px; font-weight: 700; border: 2px solid var(--c); border-bottom-width: 5px; border-radius: 12px; background: color-mix(in srgb, var(--c) 12%, var(--sfondo)); }
-  .tendine [data-foglio="log"] { --c: var(--piuma); } .tendine [data-foglio="grafici"] { --c: var(--volo); }
+  .tendine [data-foglio="foto"] { --c: var(--galleria); } .tendine [data-foglio="log"] { --c: var(--piuma); } .tendine [data-foglio="grafici"] { --c: var(--volo); }
   dialog.foglio { width: 100%; max-width: 480px; max-height: 85dvh; margin: auto auto 0; padding: 0 12px 24px; border: 2px solid var(--accento); border-bottom: 0; border-radius: 18px 18px 0 0; }
   dialog.foglio[open] { animation: sale .3s cubic-bezier(.16, 1, .3, 1); }
   @keyframes sale { from { transform: translateY(40%); opacity: .4; } }
@@ -265,6 +265,8 @@
   <symbol id="i-ruota" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></symbol>
   <symbol id="i-omino" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></symbol>
   <symbol id="i-bandiera-it" viewBox="0 0 3 2"><rect width="1" height="2" fill="#009246" stroke="none"/><rect x="1" width="1" height="2" fill="#fff" stroke="none"/><rect x="2" width="1" height="2" fill="#ce2b37" stroke="none"/></symbol>
+  <symbol id="i-condividi" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.8"/><circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M8.500 10.600l7-4.100M8.500 13.400l7 4.100"/></symbol>
+  <symbol id="i-chiudi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
   <symbol id="i-ingranaggio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
 </svg>
@@ -283,6 +285,7 @@
     <section id="s-meteo" hidden></section>
     <section id="s-peso" hidden></section>
     <section id="s-piuma" hidden></section>
+    <section id="s-galleria" hidden></section>
   </main>
   <nav id="nav" aria-label="Sezioni"></nav>
 </div>
@@ -324,8 +327,26 @@
 </dialog>
 
 <dialog id="foglio" class="foglio" aria-labelledby="fg-titolo">
-  <div class="foglio-testa"><h2 id="fg-titolo">Logbook</h2><button type="button" id="fg-chiudi">Chiudi</button></div>
+  <div class="foglio-testa"><h2 id="fg-titolo">Logbook</h2><button type="button" id="fg-aggiungi" class="conferma" aria-label="Aggiungi foto e video" hidden><svg class="i" aria-hidden="true"><use href="#piu"/></svg>Aggiungi</button><button type="button" id="fg-chiudi">Chiudi</button></div>
+  <input type="file" id="ft-file" multiple accept="image/*,video/*" hidden aria-label="Scegli foto e video">
   <div id="fg-corpo"></div>
+</dialog>
+
+<dialog id="f-foto" aria-labelledby="a-intestazione">
+  <h2 id="a-intestazione">Con chi volavi</h2>
+  <input id="a-cerca" type="search" autocomplete="off" maxlength="100" placeholder="Cerca o aggiungi una persona" aria-label="Cerca o aggiungi una persona">
+  <div class="scelta liberi" id="a-persone" role="group" aria-labelledby="a-intestazione"></div>
+  <p id="a-nomi" aria-live="polite"></p>
+  <div id="a-lista"></div>
+  <div class="azioni">
+    <button type="button" id="a-annulla">Chiudi</button>
+    <button type="button" id="a-salva" class="conferma">Aggiungi</button>
+  </div>
+</dialog>
+
+<dialog id="f-scatto" class="vista-scatto" aria-labelledby="sc-chi">
+  <div class="vista-testa vista-riga"><div class="vista-punto"><strong id="sc-chi"></strong><small id="sc-dati" aria-live="polite"></small></div><button type="button" id="sc-condividi" aria-label="Condividi"><svg class="i" aria-hidden="true"><use href="#i-condividi"/></svg></button><button type="button" id="sc-chiudi">Chiudi</button></div>
+  <div id="sc-corpo"></div>
 </dialog>
 
 <dialog id="f-log" aria-labelledby="l-intestazione">
@@ -373,6 +394,7 @@
 <script src="api.js"></script>
 <script src="volo.js"></script>
 <script src="piuma.js"></script>
+<script src="galleria.js"></script>
 <script src="mano.js"></script>
 <script src="pdf.js"></script>
 <script src="cosciale.js"></script>

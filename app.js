@@ -6,6 +6,7 @@ const SCHEDE = [
   ['piano', 'Piano', '<path d="M1 5.600l6.400-3.500v16.300L1 21.900zM8.800 2.100l6.400 3.500v16.300l-6.400-3.500zM16.600 5.600L23 2.100v16.300l-6.400 3.500z"/>', () => disegnaPiano()],
   ['peso', 'Peso', '<path d="M10.900 2h2.200v2.600H20v2.200h-6.900v12.400H18v2.300H6v-2.300h4.900V6.800H4V4.600h6.900z"/><path d="M.6 14.300h8.800a4.400 4.400 0 0 1-8.800 0zM14.600 14.300h8.800a4.400 4.400 0 0 1-8.800 0z"/><path fill-rule="evenodd" d="M5 5.500L9 14.500H1zM5 8.900L3 13.300h4zM19 5.500l4 9h-8zM19 8.900l-2 4.400h4z"/>', () => disegnaPeso()],
   ['piuma', 'Piuma', '<path fill-rule="evenodd" d="M21.500 2.500C12.500 2 5.500 6.500 5 15L2 20.700l1.900 1.200L7.300 17.300C16 17.500 22 11.500 21.500 2.500zM16.800 7.400L7.800 16l-.8-.8z"/>', () => disegnaPiuma()],
+  ['galleria', 'Galleria', '<path fill-rule="evenodd" d="M11 1.500h2l4.500 5H22v15.500H2V6.500h4.500zM12 3.400L9.200 6.500h5.600zM4.500 9v10.500h15V9z"/><path d="M5.500 18.500l4-5 2.500 2.700 3-4.200 3.500 6.500z"/><circle cx="8" cy="11.500" r="1.300"/>', () => disegnaGalleria()],
 ];
 const inCorso = inVolo.partenza != null && piano.tratte.some((t, i) => inVolo.ato[i] == null); // a metà volo l'app si riapre sul timer, qualunque fosse la scheda
 let scheda = inCorso ? 'piano' : SCHEDE.map((s) => s[0]).find((s) => s === location.hash.slice(1)) || carica('scheda', 'volo');
@@ -51,6 +52,7 @@ function mostra(nome) {
 ridisegna = disegna;
 iniziaVolo();
 iniziaPiuma();
+iniziaGalleria();
 $('errore-chiudi').onclick = chiudiErrore;
 
 $('ingranaggio').onclick = () => {

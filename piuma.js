@@ -1,12 +1,10 @@
-// Scheda Piuma: registrare il volo appena fatto, logbook (ultime 10 righe ed Excel) e grafici.
+// Scheda Piuma: registrare il volo appena fatto. Il logbook (ultime 10 righe ed Excel) e i grafici si aprono dalla Galleria: qui c'è quello che scrivono nel foglio.
 // Il modulo «Registra un volo» e quello della finestra di modifica sono lo stesso modulo (campiForm).
 let logbook = carica('logbook', null); // l'ultima risposta di «logbook»
 let registra = nuovoForm();
 let modifica = null; // il modulo nella finestra
 let logInModifica = null;
 let segreteria = 'Como';
-let foglio = ''; // la tendina aperta: 'log', 'grafici' o ''
-const FOGLI = [['log', 'Logbook', 'Logbook, ultime 10 righe'], ['grafici', 'Grafici', 'Grafici di volo']];
 
 const logbookVista = () => (logbook ? applicaLogbook(logbook, coda.voci.filter((v) => /Logbook$/.test(v.azione))).slice(0, 10) : null);
 const num = (s) => (String(s).trim() === '' ? null : Number(String(s).replace(',', '.')));
@@ -144,29 +142,16 @@ function salvaRegistrazione() {
   window.scrollTo(0, 0);
 }
 
-// Logbook e grafici: ognuno nel suo blocco, dentro un foglio che sale dal basso (come le tendine di Pesetto).
 function corpoLogbook() {
   const righe = logbookVista();
   return [righe ? (righe.length ? righe.map(rigaLogbook) : h('p', { class: 'tenue' }, 'Il logbook è vuoto.')) : h('p', { class: 'tenue' }, config().url ? 'Carico il logbook…' : 'Collega lo script nelle impostazioni.'),
     h('button', { type: 'button', class: 'secondario', onclick: esportaExcel }, 'Esporta Excel')];
-}
-function disegnaFoglio() {
-  if (!foglio) return;
-  $('fg-titolo').textContent = FOGLI.find(([id]) => id === foglio)[2];
-  $('fg-corpo').replaceChildren(barraAnnulla(), h('div', { class: 'blocco' }, foglio === 'log' ? corpoLogbook() : disegnaGraficiPiuma()));
-}
-function apriFoglio(id) {
-  foglio = id;
-  disegnaPiuma();
-  apriFinestra($('foglio'));
-  if (id === 'grafici') aggiornaGrafici();
 }
 
 function disegnaPiuma() {
   const s = vista();
   $('s-piuma').replaceChildren(
     barraAnnulla(),
-    h('div', { class: 'tendine' }, FOGLI.map(([id, nome]) => h('button', { type: 'button', 'data-foglio': id, 'aria-haspopup': 'dialog', 'aria-expanded': String(foglio === id), onclick: () => apriFoglio(id) }, nome, icona(SU)))),
     h('h2', {}, 'Registra un volo'),
     campiForm(registra, 'r-', disegnaPiuma),
     h('div', { class: 'riquadro viola' }, h('h2', {}, 'In segreteria'),
@@ -174,7 +159,6 @@ function disegnaPiuma() {
       h('div', { class: 'messaggio', id: 'r-messaggio' })),
     h('button', { type: 'button', class: 'grande conferma', onclick: salvaRegistrazione }, icona(SPUNTA), 'Segna sul logbook'));
   anteprima(registra, 'r-');
-  disegnaFoglio();
 }
 
 // Grafici: le immagini che l'automazione su GitHub tiene aggiornate in Notion (gli indirizzi durano un'ora: si chiedono quando si apre la tendina).
@@ -216,8 +200,6 @@ async function eliminaLog(r) {
 }
 
 function iniziaPiuma() {
-  $('fg-chiudi').onclick = () => $('foglio').close();
-  $('foglio').onclose = () => { foglio = ''; disegnaPiuma(); };
   $('l-annulla').onclick = () => $('f-log').close();
   $('l-salva').onclick = salvaLog;
   $('l-elimina').onclick = () => eliminaLog(logInModifica);

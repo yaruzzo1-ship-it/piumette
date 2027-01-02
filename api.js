@@ -47,14 +47,14 @@ function annullaVoce(scarta) {
   ridisegna();
 }
 
-async function api(azione, corpo = {}, subito = false) {
+async function api(azione, corpo = {}, subito = false, attesa = 30000) {
   const c = config();
   if (c.url === 'demo') return demo(azione, corpo);
   const r = await fetch(c.url, {
     method: 'POST',
     body: JSON.stringify({ chiave: c.chiave, azione, ...corpo }), // niente intestazioni: Apps Script non fa il preflight
     keepalive: subito,
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(attesa),
   });
   return r.json();
 }
@@ -117,7 +117,25 @@ pianiDemo['00000000-0000-4000-8000-000000000602'] = { ...pianiDemo['00000000-000
     ['Laveno', 2500, '310', '6', ''], ['Luino', 2500, '040', '8', ''], ['Cannobio', 3000, '330', '4', ''], ['Verbania', 2500, '215', '10', ''], ['Stresa', 2500, '195', '3', ''],
     ['Orta', 3000, '225', '7', 'Prova: controlla la quota.'], ['Arona', 2500, '105', '7', ''], ['Sesto Calende', 2000, '115', '4', ''], ['Comabbio', 2000, '040', '3', ''], ['Malnate', 2000, '075', '8', ''],
     ['Como', 1500, '080', '8', '']].map(([punto, quota, rm, dist, nota]) => ({ punto, quota, rm, dist, tempo: '', nota })) };
+// Galleria di prova: disegni al posto delle foto, nomi inventati. Un file scelto resta nel telefono: l'invio è finto, un pezzo ogni tanto.
+let fotoDemo = null;
+const inviiDemo = {};
+function demoFoto(azione, corpo) {
+  fotoDemo ||= [['da solo', 11, '2026-10-04'], ['Giulia', 5, '2026-08-22'], ['Giulia e Luca', 4, '2026-08-09'], ['Nonna', 7, '2026-05-17'], ['Nonna 2', 6, '2025-09-13'], ['da solo', 9, '2025-04-02'], ['Luca', 8, '2024-08-18'], ['', 2, '2024-07-06']]
+    .flatMap(([persona, quante, quando], g) => Array.from({ length: quante }, (_, i) => { const video = persona && i % 5 === 2, n = (g === 5 ? 11 : 0) + i + 1;
+      return { id: `prova-${g}-${i}`, nome: persona ? `${persona} (${n}).${video ? 'mp4' : 'jpg'}` : `IMG-20240706-WA000${n}.jpg`, tipo: video ? 'video/mp4' : 'image/jpeg', peso: video ? 14233932 + g * 7e6 : 2500000 + i * 71000, quando, secondi: video ? 18 + g * 9 : 0, n: g * 11 + i }; }));
+  const disegno = (id) => btoa(quadretto((fotoDemo.find((f) => f.id === id) || { n: 1 }).n));
+  if (azione === 'foto') return { ok: true, foto: fotoDemo };
+  if (azione === 'miniature') return { ok: true, tipo: 'image/svg+xml', miniature: Object.fromEntries(corpo.ids.map((id) => [id, disegno(id)])) };
+  if (azione === 'fotoIntera') return { ok: true, tipo: 'image/svg+xml', dati: disegno(corpo.id), completo: true };
+  const v = (inviiDemo[corpo.id] ||= { ...corpo, ricevuti: 0 }), arrivata = fotoDemo.find((f) => f.id === 'nuova-' + corpo.id);
+  if (azione === 'fotoInizio') return { ok: true, completo: !!arrivata || v.ricevuti >= v.peso, ricevuti: v.ricevuti };
+  if (azione === 'fotoPezzo') { v.ricevuti = corpo.da + atob(corpo.dati).length; return { ok: true, completo: v.ricevuti >= corpo.peso, ricevuti: v.ricevuti }; }
+  if (!arrivata) fotoDemo.push({ id: 'nuova-' + corpo.id, nome: `${corpo.persona} (${prossimoNumero(fotoDemo.map((f) => f.nome), corpo.persona)}).${v.tipo.startsWith('video/') ? 'mp4' : 'jpg'}`, tipo: v.tipo, peso: v.peso, quando: giornoLocale(new Date(corpo.quando)), secondi: 0, n: 1 });
+  return { ok: true, foto: fotoDemo.find((f) => f.id === 'nuova-' + corpo.id) };
+}
 function demo(azione, corpo) {
+  if (/^(foto|miniature)/.test(azione)) return new Promise((ok) => setTimeout(() => ok(demoFoto(azione, corpo)), 350)); // un po' d'attesa, come la rete
   const oggi = giornoLocale(new Date());
   if (!statoDemo) {
     const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

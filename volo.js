@@ -92,7 +92,7 @@ function calendario(s) {
     h('div', { class: 'giorno-elenco', 'aria-live': 'polite' },
       !calGiorno ? h('p', { class: 'meta' }, 'Tocca un giorno per vedere cosa c\'è.')
         : [h('p', { class: 'meta' }, maiuscola(giornoLungo(calGiorno))),
-          ...(delGiorno.length ? delGiorno.map((e) => h('p', { class: 'voce' }, punto(e), h('span', {}, h('strong', {}, nomeElemento(e) + ': '), senzaDC(e.titolo)))) : [h('p', {}, 'Niente in programma.')])]),
+          ...(delGiorno.length ? delGiorno.map((e) => h('p', { class: 'voce' }, punto(e), h('span', {}, h('strong', {}, nomeElemento(e) + ': '), e.ora ? e.ora + ' ' : '', senzaDC(e.titolo)))) : [h('p', {}, 'Niente in programma.')])]),
   ];
 }
 

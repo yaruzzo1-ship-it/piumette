@@ -212,7 +212,7 @@ function aggiornaTimer() {
 // In volo lo schermo resta acceso: il timer si deve vedere senza toccare il telefono.
 let schermoAcceso = null;
 async function tieniAcceso() {
-  const serve = scheda === 'piano' && modoPiano === 'volo' && inVolo.partenza != null && piano.tratte.some((t, i) => inVolo.ato[i] == null);
+  const serve = inviandoFoto || scheda === 'piano' && modoPiano === 'volo' && inVolo.partenza != null && piano.tratte.some((t, i) => inVolo.ato[i] == null);
   if (!serve) { if (schermoAcceso) { schermoAcceso.release(); schermoAcceso = null; } return; }
   if (!navigator.wakeLock || document.hidden || (schermoAcceso && !schermoAcceso.released)) return;
   try { schermoAcceso = await navigator.wakeLock.request('screen'); } catch (err) { /* batteria scarica: decide il telefono */ }

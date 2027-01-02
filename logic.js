@@ -28,6 +28,8 @@ function quandoDa(data, ora) {
 // Le date con l'ora arrivano da Notion anche in UTC: contano giorno e ora del telefono.
 const giornoDi = (quando) => (quando.length > 10 ? giornoLocale(new Date(quando)) : quando);
 
+const quandoOra = (quando) => { const d = new Date(quando); return `${due(d.getHours())}:${due(d.getMinutes())}`; };
+
 const nuovoId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID()
   : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
 
@@ -120,7 +122,7 @@ const conOggi = (stato, oggi) => (stato ? { ...stato, oggi } : stato);
 // Voli con data ed eventi, in una sola lista per il calendario.
 function elementiCalendario(stato) {
   if (!stato) return [];
-  const di = (lista, extra) => (lista || []).filter((x) => x.quando).map((x) => ({ id: x.id, giorno: giornoDi(x.quando), titolo: x.titolo, ...extra(x) }));
+  const di = (lista, extra) => (lista || []).filter((x) => x.quando).map((x) => ({ id: x.id, giorno: giornoDi(x.quando), ora: x.quando.length > 10 ? quandoOra(x.quando) : '', titolo: x.titolo, ...extra(x) }));
   return [...di(stato.voli, (v) => ({ tipo: 'volo', club: v.luogo || 'Como', istruttore: istruttoreDi(v, stato.regole || []) })), ...di(stato.eventi, (e) => ({ tipo: e.esame ? 'studio' : 'evento' }))]; // «studio»: esami e scadenze di studio
 }
 
@@ -376,9 +378,63 @@ function cartaPerPunto(carte, punto) {
   return adatte.find((c) => c.tipo !== 'Area') || adatte[0] || null;
 }
 
+// ---- Galleria: foto e video di una cartella di Drive. Il nome del file dice con chi volavi: «Anna (1).mp4», «da solo (2).jpg», «Anna e Luca (2).jpg».
+const DA_SOLO = 'da solo', PEZZO_FOTO = 4 * 1024 * 1024; // Drive vuole pezzi multipli di 256 KB; in base64 questo ne pesa 5,6
+const VIDEO_PESANTE = 30e6; // 30 MB contati come li conta il telefono
+const pesoTesto = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` : `${virgola((n / 1e6).toFixed(1))} MB`);
+// Un nome dato dal telefono («IMG-2022…», «20221006_…») non è una persona.
+function personaDaNome(nome) {
+  const [, base, numero] = nome.normalize('NFC').match(/^(.*?)(?:\s*\((\d+)\))?(?:\.\w+)?$/);
+  return { persona: /^([a-z]{3,4}[-_ ]?)?\d{6,}/i.test(base) ? '' : base.trim(), numero: Number(numero || 0) };
+}
+const senzaVolta = (persona) => persona.replace(/ \d+$/, ''); // «Anna 2» è il secondo volo con Anna, non un'altra persona
+const inNomi = (persona) => persona.split(/, | e /).filter(Boolean);
+const personeDi = (persona) => inNomi(senzaVolta(persona)); // «Anna e Luca» si trova cercando Anna e cercando Luca
+// Le stesse persone in un altro ordine tengono il nome che i file hanno già, o la numerazione ripartirebbe da 1.
+const unisciPersone = (nomi, gia = []) => gia.find((p) => inNomi(p).length === nomi.length && nomi.every((n) => inNomi(p).includes(n))) || (nomi.length ? nomi.join(', ').replace(/, ([^,]*)$/, ' e $1') : DA_SOLO);
+// Il numero dopo il più alto, contando insieme foto e video: i buchi non si riempiono e niente si sovrascrive.
+const prossimoNumero = (nomi, persona) => 1 + Math.max(0, ...nomi.map(personaDaNome).filter((x) => parolePulite(x.persona) === parolePulite(persona)).map((x) => x.numero));
+const filtraFoto = (foto, { anno = '', mese = '', persona = '' }) => foto.filter((f) => (!anno || f.quando.slice(0, 4) === anno) && (!mese || f.quando.slice(5, 7) === mese)
+  && (!persona || (persona === '?' ? !personaDaNome(f.nome).persona : personeDi(personaDaNome(f.nome).persona).includes(persona)))); // «?» = senza nome
+function gruppiFoto(foto) { // un gruppo per mese, dal più recente
+  const g = new Map();
+  [...foto].sort((a, b) => b.quando.localeCompare(a.quando) || a.nome.localeCompare(b.nome, 'it', { numeric: true })).forEach((f) => { const k = f.quando.slice(0, 7); g.set(k, [...(g.get(k) || []), f]); });
+  return [...g];
+}
+// Quando è stata scattata: la data EXIF delle foto, quella di registrazione dei video, altrimenti la data del file. `testo` sono l'inizio e la fine del file, un carattere per byte.
+// shortcut: legge solo il primo e l'ultimo MB; un video che tiene la data altrove prende quella del file.
+function dataScatto(testo, dataFile) {
+  const exif = (testo.match(/(?:19|20)\d\d:(?:0[1-9]|1[0-2]):(?:0[1-9]|[12]\d|3[01]) [0-2]\d:[0-5]\d:[0-5]\d/g) || []).sort()[0]; // la più vecchia è lo scatto, le altre sono modifiche
+  if (exif) return new Date(exif.replace(/^(\d+):(\d+):(\d+) /, '$1-$2-$3T'));
+  const i = testo.indexOf('mvhd'), n = (da, byte) => [...testo.slice(da, da + byte)].reduce((s, c) => s * 256 + c.charCodeAt(0), 0);
+  const video = i < 0 ? 0 : (n(i + 8, testo.charCodeAt(i + 4) ? 8 : 4) - 2082844800) * 1000; // i video contano i secondi dal 1904
+  return new Date(video > 9e11 && video < Date.now() + 864e5 ? video : dataFile);
+}
+const MAX_CONDIVISI = 10, MAX_CONDIVISI_BYTE = 50 * 1024 * 1024; // i limiti di Chrome per una condivisione
+// Quanti file, dal primo, stanno in una condivisione sola; gli altri partono con la successiva.
+function primoGruppo(lista) {
+  let byte = 0;
+  const n = lista.findIndex((f, i) => i >= MAX_CONDIVISI || (byte += f.peso) > MAX_CONDIVISI_BYTE);
+  return n < 0 ? lista : lista.slice(0, n);
+}
+// Manda un file a pezzi. `chiama(azione, corpo)` lancia un errore se non va; `leggi(da, a)` dà i byte in base64.
+// Si può ripetere dall'inizio quante volte serve: lo script dice da che byte riprendere, e un file già arrivato non entra due volte.
+async function inviaFile(v, chiama, leggi, avanti = () => {}) {
+  let r = await chiama('fotoInizio', { id: v.id, tipo: v.tipo, peso: v.peso, quando: v.quando });
+  while (!r.completo) {
+    const da = r.ricevuti;
+    avanti(da / v.peso);
+    r = await chiama('fotoPezzo', { id: v.id, da, peso: v.peso, dati: await leggi(da, Math.min(da + PEZZO_FOTO, v.peso)) });
+    if (!r.completo && !(r.ricevuti > da)) throw new Error('Drive non riceve il file');
+  }
+  avanti(1);
+  return chiama('fotoFine', { id: v.id, persona: v.persona, quando: v.quando });
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { ATTESA_MS, due, giornoLocale, piuGiorni, giorniTra, quandoDa, giornoDi, nuovoId, Coda,
     LUOGHI, istruttoreRichiesto, pillolaScadenza, meseGriglia, elementiCalendario, applicaOperazioni, ordinaVoli, conOggi, clubDellaRegola, regolaDelClub, volaEntroDelClub, haDC, conDC, senzaDC, istruttoreDi,
     coloreMeteo, coloreVento, AEREI, CLUB_AEREI, clubDiAereo, AEROPORTI, minutiDaTach, tachValido, oraDopo, minutiTra, oreMinuti, minutiVolati, applicaLogbook, messaggioSegreteria, calcolaPeso, limitiBaricentro, KG_PER_LB, coloreKg, SOGLIE_KG,
-    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, conAlternato, freqVor, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani, cartePerPiano, cartineMancanti, cartaPerPunto, cartaVecchia };
+    virgola, giornoIt, minSec, AEREI_VENEGONO, NON_PESCABILI, litriUtili, impostaAereoPiano, conAlternato, freqVor, CROCIERA_KT, CONSUMO_LH, RADIO_CLUB, rigaDaCorpo, passaggioVolo, annullaPassaggio, tempoTratta, luogoDi, totaliPiano, orariPiano, ticketPartenza, ticketPunto, applicaPiani, cartePerPiano, cartineMancanti, cartaPerPunto, cartaVecchia,
+    DA_SOLO, PEZZO_FOTO, VIDEO_PESANTE, pesoTesto, personaDaNome, senzaVolta, personeDi, unisciPersone, prossimoNumero, filtraFoto, gruppiFoto, dataScatto, inviaFile, MAX_CONDIVISI_BYTE, primoGruppo };
 }

@@ -1,7 +1,7 @@
 // Cambia il numero a ogni modifica dell'app, altrimenti il telefono tiene la versione vecchia.
 // Se cambia il disegno dell'icona cambia anche il nome dei file icon-*: con lo stesso nome Chrome tiene l'icona vecchia sulla schermata Home.
-const CACHE = 'piumette-v56';
-const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'cartine.js', 'pdfjs.js', 'pdfjs-worker.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192-v41.png', 'icon-512-v41.png', 'tema.css', 'cielo.js', 'teatrino.js', 'scelta-cielo.js', 'karla.woff2', 'londrina.woff2', 'londrina-nera.woff2'];
+const CACHE = 'piumette-v57';
+const FILE = ['./', 'index.html', 'logic.js', 'api.js', 'volo.js', 'piuma.js', 'galleria.js', 'meteo.js', 'mano.js', 'pdf.js', 'cosciale.js', 'cartine.js', 'pdfjs.js', 'pdfjs-worker.js', 'pdfpeso.js', 'modello-fpl.pdf', 'piano.js', 'pesi.js', 'peso.js', 'app.js', 'manifest.webmanifest', 'icon-192-v41.png', 'icon-512-v41.png', 'tema.css', 'cielo.js', 'teatrino.js', 'scelta-cielo.js', 'karla.woff2', 'londrina.woff2', 'londrina-nera.woff2'];
 
 self.addEventListener('install', (e) => {
   // Se manca anche un solo file su GitHub la nuova versione non parte e il telefono resta alla vecchia: lo dico all'app, con i nomi.

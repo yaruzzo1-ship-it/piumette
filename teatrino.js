@@ -56,6 +56,7 @@
     rondine: ['#3a78b5', '#fbfaf4', '#1f4a70', '#163650', '#f4c542', P('#c8382f', 'M48 19l6-3-1 6-6 4z') + P('#3a78b5', 'M10 19L-9 13l12 7-12 9 15-3z')],
     piccione: ['#7f93ad', '#a9b8ca', '#5f7390', '#4b5d78', '#f4c542', P('#3f8f5c', 'M39 14c4 3 8 5 13 5l-3 6c-5 0-9-2-12-5z')],
     pettirosso: ['#8a5a3c', '#fbeed6', '#6b4129', '#54321f', '#1d3a4c', P('#e0622c', 'M53 12c4 7-1 17-10 20-3-5-4-9-3-15 4-1 8-3 9-7z')],
+    gazza: ['#1d3a4c', '#fbfaf4', '#2f6fb4', '#12293a', '#12293a', P('#1d3a4c', 'M10 19L-10 24l2 4 20-2z')],
     martino: ['#1f7fb8', '#ee8a2f', '#175f8f', '#114a70', '#1d3a4c', P('#1d3a4c', 'M54 12l17 3-17 3z') + P('#fbfaf4', 'M42 17l8 1-6 5z')],
   };
   const corpo = ([c, pancia, , , becco, extra], w, zampe) => s(w, w * 40 / 62, '62 40', (zampe ? P('#c4501c', 'M27 30h2v10h-2zM34 30h2v10h-2z') : '') + P(becco, 'M53 11l9 4-9 4z') + P(c, 'M0 19l13-2C20 10 31 13 39 11 41 5 54 4 56 13c1 12-9 21-22 21-9 0-16-4-21-10L1 26z') + P(pancia, 'M52 20C49 29 42 34 34 34c-8 0-14-3-19-8 14 3 27 1 37-6z') + extra + '<circle cx="49" cy="12.500" r="1.700" fill="#1d3a4c"/><circle cx="49.600" cy="12" r=".6" fill="#fff"/>');
@@ -82,6 +83,7 @@
   const galletto = su(0, 44, s(50, 66, '50 66', P(scuro, 'M23.500 0h3v66h-3zM8 20h34v2.500H8z') + '<circle cx="8" cy="21" r="3.500" fill="#f4c542"/><circle cx="42" cy="21" r="3.500" fill="#f4c542"/>')) + su(0, 0, s(50, 48, '50 48', P(scuro, 'M2 42h38v-4l10 5.500-10 5.500v-4H2l-4 5v-12z') + P('#c8382f', 'M17 40C8 36 5 26 8 20 2 20 0 12 3 4c8 1 13 8 15 15 6 3 11-1 12-9l12 2c1 14-4 25-14 28z') + P('#f4c542', 'M3 4c8 1 13 8 15 15-3 1-7 0-10 1C2 20 0 12 3 4zM42 11l7 3-7 3z') + P('#972620', 'M29 11c-1-6 2-6 3-3 1-5 5-5 5 0 3-3 6 0 5 4z') + '<circle cx="37.500" cy="13" r="1.400" fill="#fffdf6"/>'), 'gira');
   const lanterna = su(30, 11, s(20, 28, '20 28', P(scuro, 'M9 0h2v5h5v4H4V5h5zM4 24h12v4H4z') + P('#ffd84a', 'M5 9h10v15H5z') + P('#fff3b8', 'M8 12h4v9H8z')));
   const bagagli = su(33, 4, s(24, 20, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#2f6fb4', 'M0 10h58v36H0z') + P('#f4c542', 'M10 10h6v36h-6zM42 10h6v36h-6z'))) + su(56, -2, s(30, 26, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#b9683a', 'M0 10h58v36H0z') + P('#f4c542', 'M10 10h6v36h-6zM42 10h6v36h-6z'))) + su(37, -8, s(18, 13, '58 46', P(scuro, 'M18 0h22v12h-5V5H23v7h-5z') + P('#c8382f', 'M0 10h58v36H0z')));
+  const cavalletto = s(54, 72, '54 72', P(legno, 'M25 0h4v72h-4zM12 20h4L7 72H3zM38 20h4l9 52h-4z') + P('#c98a52', 'M4 46h46v4H4z') + P('#fffdf6', 'M5 8h44v38H5z') + P('#9fd3dc', 'M8 11h38v20H8z') + P('#2c86a0', 'M8 31h38v12H8z') + P('#3f7f74', 'M8 31l10-9 8 6 9-10 11 13z') + P('#c8382f', 'M20 34h14l-3 4H23z'));
   const LAGO = { // x, altezza sul fondo del punto più basso, piano (0 davanti a Como, 1 e 2 tra le onde), larghezza, altezza, disegno
     volo: () => [[264, 96, 0, 84, 118, su(28, 0, manica) + su(0, 92, pontile(84))], [222, 84, 1, 26, 34, boa('#c8382f')], [112, 88, 1, 58, 67, vela(58, '#f4c542', '#2f6fb4')]],
     meteo: () => [[304, 96, 0, 50, 110, galletto], ...({
@@ -91,15 +93,17 @@
     }[{ temporale: 'pioggia', nebbia: 'foschia' }[tempo] || tempo] || [[30, 86, 1, 56, 65, vela(56, '#c8382f', '#f4c542')], [196, 88, 1, 46, 53, vela(46, '#3f8f5c', '#fbfaf4')]])],
     piano: () => [[29, 104, 1, 296, 34, `<svg width="296" height="34">${['stroke="#54402a" stroke-width="1.600"', 'stroke="#fffdf6" stroke-width="4.500" stroke-dasharray="9 7"'].map((x) => `<path d="M0 3Q148 58 296 3" fill="none" ${x}/>`).join('')}</svg>`, 'rotta'], [22, 82, 1, 30, 58, bandiera('#3f8f5c')], [318, 82, 1, 30, 58, bandiera('#c8382f')], [92, 82, 1, 84, 48, barchetta(84)]],
     peso: () => [[74, 82, 1, 124, 62, lucia(124, `<div class="pezzo" style="left:7px;top:14px">${bagagli}</div>`)], [292, 74, 2, 44, 31, anatra(44)], [40, 74, 2, 20, 14, anatra(20, '#f4c542', '#f7d774', '#e8b04a')]],
+    galleria: () => [[40, 96, 0, 96, 92, su(0, 66, pontile(96)) + su(22, 0, cavalletto)], [286, 84, 1, 50, 58, vela(50, '#e58aa0', '#fbfaf4')]],
     piuma: () => [[26, 82, 1, 62, 59, cigno(62)], [92, 74, 2, 24, 17, anatra(24, '#aab4b8', '#c4ccce', '#98a4a9')], [306, 84, 1, 54, 82, canne]],
   };
-  const POSATI = { volo: 'gabbiano', meteo: 'rondine', piano: 'piccione', peso: 'pettirosso', piuma: 'martino' };
+  const POSATI = { volo: 'gabbiano', meteo: 'rondine', piano: 'piccione', peso: 'pettirosso', piuma: 'martino', galleria: 'gazza' };
 
   const COSE = { // x, filo dall'alto (negativo: distanza dal fondo), disegno, quanto si muove
     volo: [[34, 92, nuvola(60), 1], [350, 104, nuvola(54), 1], [306, -282, nuvola(92), .8], [70, -262, nuvola(70), .8], [196, -262, idro(104), .8], [40, -196, piuma(54, ...blu), 1.3], [258, -296, piuma(48, ...rosa), 1.3], [112, -318, vola('gabbiano', 50), .8]],
     meteo: [[72, 92, sole, 1], [214, 96, nuvola(96), .8], [186, 152, goccia, 1.4], [214, 164, goccia, 1.4], [240, 150, goccia, 1.4], [334, 88, nuvola(56), 1], [286, -290, nuvola(110), .8], [262, -214, goccia, 1.4], [300, -200, goccia, 1.4], [70, -276, sole, 1]],
     piano: [[99, 80, mappa, .7], [275, 82, bussola, .8], [150, -290, idro(104), .8], [320, -310, nuvola(64), .8], [46, -222, vola('piccione', 52, lettera(52)), .8]],
     peso: [[126, 72, bilancia, .6], [226, 92, valigia, .9], [286, 84, nuvola(48), .9], [196, -286, bilancia + su(8, -17, fermo('pettirosso', 38)), .7], [60, -250, valigia, 1.1], [330, -270, nuvola(76), .8]],
+    galleria: [[92, 78, piuma(50, ...rosa), 1], [188, 88, nuvola(70), .8], [284, 76, piuma(56, ...oro), .9], [46, -250, piuma(58, ...blu), 1.2], [330, -262, piuma(62, ...rosa), 1.2], [196, -236, vola('gazza', 50), .8]],
     piuma: [[76, 76, piuma(64, ...viola), .9], [124, 84, piuma(54, ...blu), 1], [188, 80, piuma(72, ...oro), .9], [250, 84, piuma(54, ...rosa), 1], [300, 76, piuma(64, ...panna), .9], [60, -300, piuma(70, ...blu), 1.2], [326, -310, piuma(76, ...viola), 1.2], [214, -300, nuvola(74), .8]],
   };
 

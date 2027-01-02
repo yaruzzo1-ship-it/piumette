@@ -4,7 +4,7 @@
 @font-face { font-family: 'Londrina Solid'; src: url(londrina-nera.woff2) format('woff2'); font-weight: 900; font-display: swap; }
 :root {
   --sfondo: #fbfaf4; --carta: #ece7d8; --testo: #1d3a4c; --tenue: #4b6373; --bordo: #c9d0cb; --campo: #72868f;
-  --volo: #2764a8; --piano: #a04709; --meteo: #1c7078; --peso: #2c7044; --piuma: #7549a0;
+  --volo: #2764a8; --piano: #a04709; --meteo: #1c7078; --peso: #2c7044; --piuma: #7549a0; --galleria: #a03a63;
   --rosso: #b02a20; --verde: #287344; --arancio: #a04f08; --giallo: #806000; --terra: #a4562b; --su: #fffdf6;
   --buco: #dcecee; --ombra: rgb(16 40 54 / .42); --ombra-l: rgb(16 40 54 / .3);
   /* spago sottile col bordo scuro: si vede sul cielo e sulla carta, di giorno e di notte. In punta entra in un buco della carta, fermato da un nodino. */
@@ -16,7 +16,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --sfondo: #223b4e; --carta: #1a2f40; --testo: #f5f0e2; --tenue: #b3c4cd; --bordo: #40596a; --campo: #8ba0ac;
-    --volo: #93c0f2; --piano: #f5a469; --meteo: #74cdd2; --peso: #84d09f; --piuma: #cbaaee;
+    --volo: #93c0f2; --piano: #f5a469; --meteo: #74cdd2; --peso: #84d09f; --piuma: #cbaaee; --galleria: #f2a7c0;
     --rosso: #ff9d90; --verde: #84d09f; --arancio: #f7b36c; --giallo: #f4cf5a; --terra: #e0a17c; --su: #13283a;
     --buco: #142838; --ombra: rgb(0 8 16 / .6); --ombra-l: rgb(0 8 16 / .45);
     --sipario: #8e2722; --sipario2: #651814; --su-giallo: #13283a;
@@ -49,7 +49,7 @@ strong, b { font-weight: 700; }
 .gira { transform-origin: 50% 90%; animation: segnavento 5s ease-in-out infinite alternate; } @keyframes segnavento { 0%, 30% { transform: none; } 60%, 100% { transform: scaleX(.72); } }
 /* quello che spunta da dietro la linguetta aperta: sotto il bordo della linguetta è tagliato */
 .posato { position: fixed; inset: auto 0 81px; margin: 0 auto; max-width: 480px; height: 26px; z-index: 4; pointer-events: none; clip-path: inset(-20px 0 0); } .posato.via { bottom: 65px; }
-.posato > div { position: absolute; bottom: 0; left: calc(15px + (100% - 50px) / 10 + var(--posto) * ((100% - 50px) / 5 + 5px)); width: 40px; margin-left: -20px; } .posato > div > div { transform-origin: 50% 100%; animation: becca 6s ease-in-out infinite; } @keyframes becca { 0%, 72%, 84%, 100% { transform: none; } 76%, 80% { transform: rotate(13deg); } }
+.posato > div { position: absolute; bottom: 0; left: calc(12px + (100% - 39px) / 12 + var(--posto) * ((100% - 39px) / 6 + 3px)); width: 40px; margin-left: -20px; } .posato > div > div { transform-origin: 50% 100%; animation: becca 6s ease-in-out infinite; } @keyframes becca { 0%, 72%, 84%, 100% { transform: none; } 76%, 80% { transform: rotate(13deg); } }
 
 /* ---- sipario con il titolo */
 header { position: sticky; top: 0; z-index: 20; height: 50px; gap: 8px; padding: 0 10px 0 16px; background: var(--sipario); filter: drop-shadow(0 3px 1.5px var(--ombra)); }
@@ -138,11 +138,11 @@ dialog.foglio { border: 0; border-radius: 0; box-shadow: 0 -5px 1.5px rgb(0 0 0 
 #errore { position: relative; z-index: 5; margin: 26px 20px -14px; border: 0; border-radius: 0; background: var(--sfondo); box-shadow: 3px 5px 1.5px var(--ombra); }
 
 /* ---- schede: linguette infilate dietro un listello */
-nav { z-index: 20; align-items: end; gap: 5px; height: 84px; padding: 0 15px; border: 0; background: none; pointer-events: none; filter: drop-shadow(0 -1px 1.5px var(--ombra)); }
+nav { z-index: 20; align-items: end; gap: 3px; height: 84px; padding: 0 12px; border: 0; background: none; pointer-events: none; filter: drop-shadow(0 -1px 1.5px var(--ombra)); }
 nav::before { content: ''; position: absolute; inset: 44px 0 0; background: var(--sipario); }
 nav button { position: relative; pointer-events: auto; height: 66px; padding: 9px 0 0; align-content: start; border: 0; border-radius: 0; clip-path: polygon(5% 0, 95% 2%, 100% 100%, 0 100%); background: var(--a); color: var(--su); font-weight: 700; } nav button[aria-current="page"] { height: 82px; padding-top: 12px; background: var(--a); animation: linguetta .45s cubic-bezier(.3, 1.8, .5, 1); } @keyframes linguetta { from { height: 66px; } }
 /* colori pieni e icone piene, uguali di giorno e di notte */
-nav button:nth-child(n) { color: #fffdf6; background: var(--grana), var(--l); } nav button:nth-child(1) { --l: #2e6db0; } nav button:nth-child(2) { --l: #20747d; } nav button:nth-child(3) { --l: #ad570f; } nav button:nth-child(4) { --l: #31784a; } nav button:nth-child(5) { --l: #7b53a2; }
+nav button:nth-child(n) { color: #fffdf6; background: var(--grana), var(--l); } nav button:nth-child(1) { --l: #2e6db0; } nav button:nth-child(2) { --l: #20747d; } nav button:nth-child(3) { --l: #ad570f; } nav button:nth-child(4) { --l: #31784a; } nav button:nth-child(5) { --l: #7b53a2; } nav button:nth-child(6) { --l: #a8446b; }
 nav button svg { width: 25px; height: 25px; fill: currentColor; stroke: none; }
 nav button:active { translate: none; } nav button:focus-visible { outline-offset: -5px; outline-color: var(--su); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -269,3 +269,31 @@ dialog.vista-carta { width: 100vw; max-width: none; height: 100dvh; max-height: 
 .vista-radio { display: block; width: 100%; margin-top: 8px; padding: 9px 11px; text-align: left; font-size: 15px; line-height: 1.3; } .vista-radio strong { font: 400 21px/1 'Londrina Solid', Karla, sans-serif; } .vista-radio small { display: block; margin-top: 3px; color: var(--tenue); }
 .vista-foglio { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; background: var(--carta); outline-offset: -3px; --z: 1; } .vista-pagine { width: calc(var(--z) * 100%); } .vista-pagine .pagina { position: relative; width: 100%; margin-bottom: 8px; background: #fff; overflow: hidden; } .pagina img { position: absolute; left: 50%; top: 50%; max-width: none; height: auto; } .vista-dice { padding: 24px 18px; }
 .vista-zoom { position: absolute; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 8px; } .vista-zoom .i { width: 24px; height: 24px; vertical-align: middle; } .vista-zoom button { width: 48px; height: 48px; padding: 0; font-size: 26px; line-height: 1; background: var(--sfondo); }
+
+/* ---- galleria: tre quadri appesi; dentro al primo, le foto come in un album */
+.quadri button { position: relative; flex-direction: column; gap: 0; padding: 9px 9px 0; border-radius: 2px 4px 3px 2px; } .quadri button:first-child { grid-column: 1 / -1; } .quadri button svg { display: block; width: 100%; height: auto; box-shadow: inset 0 0 0 1px var(--ombra); }
+.quadri button > span { padding: 11px 0 10px; } .quadri button:first-child > span { font-size: 27px; } .quadri { row-gap: 52px; }
+.quadri button:not(:first-child)::before, .quadri button:not(:first-child)::after { height: 78px !important; top: -64px !important; }
+.quadri small { position: absolute; z-index: 1; right: -5px; top: -9px; padding: 5px 9px; background: var(--giallo-pieno); color: #1d3a4c; font: 700 14px/1 Karla, sans-serif; rotate: 2deg; box-shadow: 1px 2px 1px var(--ombra); }
+#fg-titolo { margin-right: auto; } #fg-aggiungi { display: inline-flex; align-items: center; gap: 5px; padding-inline: 12px 14px; color: var(--su); } #fg-aggiungi .i { width: 20px; height: 20px; }
+dialog.foglio:has(#ft-griglia) { height: 90dvh; } .cerca-foto { display: grid; grid-template-columns: 4fr 5fr 6fr; gap: 8px; } .cerca-foto select { min-width: 0; margin: 0; padding: 10px 6px 9px; font-size: 15px; font-weight: 700; text-overflow: ellipsis; } .cerca-foto [data-attivo] { background: color-mix(in srgb, var(--accento) 26%, var(--sfondo)); }
+.mese-foto { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 9px; font: 400 21px/1.1 'Londrina Solid', Karla, sans-serif; } dialog.foglio .mese-foto small { font: 700 14px/1 Karla, sans-serif; color: var(--tenue); }
+.album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 8px; } .foto-vuoto + .mese-foto, .album:first-child { margin-top: 18px; }
+.scatto { position: relative; display: block; width: 100%; min-height: 0; aspect-ratio: 1; padding: 4px; border-radius: 1px; background: #fffdf6; box-shadow: 1.5px 3px 1.5px var(--ombra); } span.scatto { opacity: .55; } .scelto span.scatto { opacity: 1; }
+.album .scatto:nth-child(3n + 2) { rotate: .8deg; } .album .scatto:nth-child(4n + 1) { rotate: -.9deg; }
+.scatto::before { content: ''; position: absolute; inset: 4px; background: #c9d6d8; } .scatto img { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; }
+.durata { position: absolute; left: 4px; bottom: 4px; display: flex; align-items: center; gap: 3px; padding: 4px 7px 4px 5px; background: #fffdf6; color: #1d3a4c; font: 700 13px/1 Karla, sans-serif; font-variant-numeric: tabular-nums; } .durata .i { width: 13px; height: 13px; fill: currentColor; }
+.foto-vuoto { margin-top: 26px; text-align: center; } .foto-vuoto p { font-size: 16px; } .foto-vuoto button { margin-top: 12px; padding-inline: 18px; }
+.invio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; padding: 10px 12px; background: color-mix(in srgb, var(--accento) 12%, var(--sfondo)); box-shadow: 2px 3px 1px var(--ombra-l); } .invio > div { flex: 1; min-width: 0; } .invio strong, .invio small { display: block; } dialog.foglio .invio strong { font-size: 16px; } .foto-avviso { margin: 4px 0 12px !important; font-size: 15px; }
+.invio .cestino { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+progress { appearance: none; flex: 1 0 100%; height: 8px; border: 0; background: var(--buco); box-shadow: inset 1px 2px 0 var(--ombra-l); } progress::-webkit-progress-bar { background: none; } progress::-webkit-progress-value { background: var(--accento); transition: inline-size .3s; }
+#a-lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin-top: 14px; } .scelto small { display: block; margin-top: 7px; font-size: 13.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.togli { position: absolute; right: -7px; top: -7px; width: 30px; height: 30px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sfondo); } .togli::after { content: ''; position: absolute; inset: -7px; } .togli .i { width: 16px; height: 16px; }
+#a-nomi { font-weight: 700; color: var(--testo); overflow-wrap: anywhere; } #f-foto .azioni { position: sticky; bottom: -20px; margin: 14px -16px -20px; padding: 12px 16px 14px; background: var(--sfondo); }
+dialog.vista-scatto { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; background: #0f1d2e; box-shadow: none; animation: none !important; } dialog.vista-scatto[open] { display: flex; flex-direction: column; }
+#sc-corpo img:not([src]) { display: none; } #sc-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; } #sc-corpo :is(img, video) { flex: 0 1 auto; min-height: 0; width: 100%; object-fit: contain; } #sc-corpo .grande { flex: none; width: auto; margin: 0; padding-inline: 22px; text-decoration: none; }
+#ft-barra { position: sticky; top: 66px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px -12px 0; padding: 6px 12px 8px; background: var(--sfondo); } #ft-barra small { flex: 1; font-weight: 700; } #ft-barra button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 13px; font-size: 15px; font-weight: 700; white-space: nowrap; } #ft-barra .i { width: 18px; height: 18px; }
+#ft-barra[data-scelta="true"] small { flex: 1 0 100%; } #ft-barra .conferma { flex: 1; font-variant-numeric: tabular-nums; } #ft-barra button:disabled { opacity: .62; } #ft-barra + #ft-griglia .mese-foto:first-child { margin-top: 10px; }
+.scatto[aria-pressed]::after { content: ''; position: absolute; right: 7px; top: 7px; width: 24px; height: 24px; border-radius: 50%; background: rgb(16 40 54 / .45); box-shadow: inset 0 0 0 2px #fffdf6; } .scatto[aria-pressed="true"] { background: var(--verde); } .scatto[aria-pressed="true"] img { opacity: .78; }
+.scatto[aria-pressed="true"]::after { background: #287344 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffdf6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.500l3.500 3.500 6.500-7.500'/%3E%3C/svg%3E"); }
+#sc-condividi:disabled { opacity: .5; }
